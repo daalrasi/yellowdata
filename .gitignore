@@ -1,0 +1,26 @@
+# Node / Next.js
+node_modules/
+.next/
+apps/*/cpanel/
+apps/*/.data/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Secretos: nunca en el repo
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.key
+
+# Sistema
+.DS_Store

@@ -1,0 +1,46 @@
+# Yellowdata en GitLab: este proyecto es un espejo de GitHub (ver .github/workflows/espejo-gitlab.yml).
+# Aquí solo se construyen las imágenes y se publican en el Container Registry:
+#   $CI_REGISTRY_IMAGE/motor:<sha> y :<rama>      (API de agentes)
+#   $CI_REGISTRY_IMAGE/sitio:<sha> y :<rama>      (sitio Next.js, apps/sitio)
+# Las pruebas corren en GitHub Actions (.github/workflows/ci.yml).
+stages: [build]
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+.imagen:
+  stage: build
+  image: docker:28
+  services:
+    - docker:28-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  before_script:
+    - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - IMAGEN="$CI_REGISTRY_IMAGE/$IMAGEN_NOMBRE"
+    - docker build --pull -t "$IMAGEN:$CI_COMMIT_SHORT_SHA" -t "$IMAGEN:$CI_COMMIT_REF_SLUG" "$CARPETA"
+    - docker push "$IMAGEN:$CI_COMMIT_SHORT_SHA"
+    - docker push "$IMAGEN:$CI_COMMIT_REF_SLUG"
+  after_script:
+    - docker logout "$CI_REGISTRY"
+
+motor:
+  extends: .imagen
+  variables:
+    IMAGEN_NOMBRE: motor
+    CARPETA: motor
+  rules:
+    - changes: [motor/**/*]
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+sitio:
+  extends: .imagen
+  variables:
+    IMAGEN_NOMBRE: sitio
+    CARPETA: apps/sitio
+  rules:
+    - changes: [apps/sitio/**/*]
+    - if: $CI_PIPELINE_SOURCE == "web"

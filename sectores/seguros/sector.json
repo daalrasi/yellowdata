@@ -1,0 +1,9 @@
+{
+  "id": "seguros",
+  "nombre": "Seguros",
+  "caso": "Asistente Yelo · Seguros Bolívar",
+  "fuentes": ["https://www.segurosbolivar.com"],
+  "corpus": "apps/sitio/data/sectores/seguros/corpus.json",
+  "intenciones": ["siniestro", "canales", "comparar", "recomendacion", "informacion"],
+  "fijados": { "siniestro": ["canales-de-atencion#007"], "canales": ["canales-de-atencion#007"] }
+}

@@ -1,0 +1,72 @@
+# Entornos y bytecode
+__pycache__/
+*.py[cod]
+.venv/
+
+# Datos: Bronze/Silver/Gold NO se versionan (se regeneran con `sb discover/scrape/process`)
+data/raw/*
+data/silver/*
+data/gold/*
+data/recomendador/*
+data/vector/
+data/memoria/
+data/modelos/
+data/mlflow.db
+data/mlflow-artefactos/
+data/datasets/
+data/mlflow-docker/
+data/logs/
+!data/*/.gitkeep
+
+# Resultados de evaluación generados (el banco de preguntas SÍ se versiona)
+evaluacion/resultados*.csv
+
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+
+# Pesos, notebooks y artefactos
+*.ipynb
+.ipynb_checkpoints/
+*.joblib
+*.pt
+*.h5
+*.onnx
+*.safetensors
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+informe/*.aux
+informe/*.log
+informe/*.out
+informe/*.bbl
+informe/*.blg
+
+.DS_Store
+
+# Agentes: índice de tgrep
+.tgrep/
+
+# Telemetría local de agentes (hooks de Claude Code)
+logs/
+
+# Archify: la skill externa se instala con make skill-add (queda en skills-lock.json);
+# los recibos de verificación se regeneran con finalize
+.agents/skills/archify/
+.claude/skills/archify
+.archify/
+docs/arquitectura.*.json
+data/acceso/
+deploy/app.env
+
+# Guiones y handoff internos del equipo: local-only, nunca se versionan (SPEC-058)
+docs/sustentacion/
