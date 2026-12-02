@@ -60,8 +60,8 @@ yellowdata/
 ### Base (lo común a todo Yellowdata: repo, hosting, DNS, demo en vivo)
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | En curso | — |
-| BASE-002 | [Espejo a GitLab y Registry](base/BASE-002-espejo-gitlab-registry/spec.md) | Listo para ejecutar | BASE-001 |
+| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (faltan T7–T9) | — |
+| BASE-002 | [Espejo a GitLab y Registry](base/BASE-002-espejo-gitlab-registry/spec.md) | Hecha | BASE-001 |
 | BASE-003 | [Sitio en cPanel (modo local)](base/BASE-003-sitio-cpanel/spec.md) | En curso | BASE-001 |
 | BASE-004 | [DNS en Cloudflare](base/BASE-004-dns-cloudflare/spec.md) | Pendiente | — |
 | BASE-005 | [Demo en vivo agendada](base/BASE-005-demo-en-vivo/spec.md) | Pendiente | BASE-002, BASE-004 |
