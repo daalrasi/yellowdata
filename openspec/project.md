@@ -45,7 +45,7 @@ yellowdata/
 - Solo dos ramas permanentes: `main` y `develop`. Las ramas de trabajo se borran al fusionar.
 - Los commits, push y PR los hace Daniel. Sin coautoría de asistentes en los commits.
 - Ningún secreto en el repo: claves en GitHub Secrets, variables de GitLab o el panel de cPanel.
-- Cada cambio nace en una spec: `<área>/<ID>-nombre/` con `spec.md` (qué y por qué), `plan.md` (cómo) y `tasks.md` (checklist con responsable). Requisitos `R1…`, criterios `AC1…` y tareas `T1…` se numeran dentro de cada spec. Una tarea `[x]` está hecha y verificada.
+- Cada cambio nace en una spec: `<área>/<ID>-nombre/` con `spec.md` (qué y por qué), `plan.md` (cómo) y `tasks.md` (checklist con responsable). Requisitos `R1…`, criterios `AC1…` y tareas `T1…` se numeran dentro de cada spec. Estados de tarea: `[ ]` por hacer, `[~]` haciendo, `[x]` hecha y verificada. El tablero de GitHub Projects «Yellowdata» se sincroniza desde los `tasks.md` con `node scripts/tablero.mjs <ID…>`.
 - Idioma: español.
 
 ## Buenas prácticas con IA
@@ -60,7 +60,7 @@ yellowdata/
 ### Base (lo común a todo Yellowdata: repo, hosting, DNS, demo en vivo)
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (faltan T7–T9) | — |
+| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (faltan T8 y T9) | — |
 | BASE-002 | [Espejo a GitLab y Registry](base/BASE-002-espejo-gitlab-registry/spec.md) | Hecha | BASE-001 |
 | BASE-003 | [Sitio en cPanel (modo local)](base/BASE-003-sitio-cpanel/spec.md) | En curso | BASE-001 |
 | BASE-004 | [DNS en Cloudflare](base/BASE-004-dns-cloudflare/spec.md) | Pendiente | — |
@@ -78,7 +78,8 @@ yellowdata/
 ### Agro
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| AGR-001 | [Plataforma Agro multi-operador](sectores/agro/AGR-001-plataforma-agro/spec.md) | Pendiente | BASE-003, BASE-008 |
+| AGR-001 | [Plataforma Agro multi-operador (visión y fases)](sectores/agro/AGR-001-plataforma-agro/spec.md) | En curso (fase 0) | BASE-003, BASE-008 |
+| AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Lista para construir | AGR-001 |
 
 ### Salud
 | ID | Spec | Estado | Depende de |
@@ -102,4 +103,6 @@ yellowdata/
 | SEC-012 | [Aislamiento entre operadores](seguridad/SEC-012-aislamiento-multi-operador/spec.md) | Pendiente | SEC-002 |
 
 ## Orden sugerido
+**Prioridad actual (decisión de Daniel):** AGR-002, la demo de la Plataforma Agro.
+
 BASE-001 (gitleaks ya listo) → SEC-001 → BASE-009 T2–T3 (skills de spec y de revisión de seguridad) → BASE-002 y BASE-003 en paralelo → SEG-001 y SEC-005/SEC-006 sobre el sitio → BASE-008 → BASE-009 → AGR-001 (fase 0) y SAL-001 → SEC-002, SEC-004, SEC-007 a SEC-012 antes de AGR-001 fase 1 → BASE-004 → BASE-005 → BASE-006 → BASE-007.
