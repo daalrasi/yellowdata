@@ -5,6 +5,7 @@ import {
   ShieldAlert,
   Leaf,
   Building2,
+  Sprout,
   type LucideIcon,
 } from "lucide-react";
 
@@ -288,6 +289,48 @@ export const SECTORS: SectorData[] = [
     ],
     bigDataFinding:
       "El 65% de los trámites se inicia en los últimos 5 días del mes, generando cuellos de botella predecibles.",
+  },
+  {
+    id: "agro",
+    label: "Agro",
+    icon: Sprout,
+    datasetLabel: "Ofertas y ventas de productores (datos ilustrativos)",
+    volume: "180K registros (ilustrativo)",
+    kpis: [
+      { label: "Ofertas mensuales", value: "1,850" },
+      { label: "Productores activos", value: "320" },
+      { label: "Tiempo de moderación", value: "2.1 días" },
+    ],
+    potential: "-25% en costo logístico por kilo (ilustrativo)",
+    insights: [
+      {
+        type: "opportunity",
+        title: "Rutas con capacidad ociosa",
+        description:
+          "Varias rutas operan por debajo del 60% de su capacidad — consolidar pedidos de una misma región baja el costo por kilo. Cifras ilustrativas.",
+      },
+      {
+        type: "alert",
+        title: "Fichas pendientes de moderación",
+        description:
+          "Las fichas nuevas esperan en promedio dos días para publicarse — un flujo de revisión asistido acelera la oferta disponible. Cifras ilustrativas.",
+      },
+      {
+        type: "recommendation",
+        title: "Marca blanca por operador",
+        description:
+          "Cada operador publica su plataforma con su propia marca, comisión y rutas sobre un mismo motor. Pruébalo en la demo navegable.",
+      },
+    ],
+    chartLabel: "Ventas por mes, en millones de COP (ilustrativo)",
+    chartValues: [42, 48, 51, 57, 63, 70],
+    entities: [
+      { name: "Productor", fields: ["id_productor", "tipo", "departamento"] },
+      { name: "Producto", fields: ["id_producto", "linea", "precio_kg"] },
+      { name: "Oferta", fields: ["id_oferta", "cantidad_kg", "estado"] },
+    ],
+    bigDataFinding:
+      "Al cruzar ofertas, rutas y disponibilidad se identifican los corredores donde agrupar carga reduce el costo por kilo (dato ilustrativo).",
   },
 ];
 

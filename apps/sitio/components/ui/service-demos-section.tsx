@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bot,
@@ -107,6 +108,15 @@ const SectorPicker = ({ selectedId, onSelect }: SectorPickerProps) => (
         {s.label}
       </button>
     ))}
+    {selectedId === "agro" && (
+      <Link
+        href="/apps/agro"
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        Abrir la demo de la Plataforma Agro
+        <ArrowRight className="h-4 w-4" />
+      </Link>
+    )}
   </div>
 );
 
