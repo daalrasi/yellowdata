@@ -5,3 +5,4 @@
 - [ ] T2b Auditoría de dependencias en la CI (asistente)
 - [ ] T3 Dependabot (asistente)
 - [ ] T4 Escaneo de imágenes en el pipeline de GitLab (asistente)
+- [ ] T5 Acciones de GitHub fijadas por SHA y checksum de gitleaks verificado en la CI (asistente) — R7, R10, AC3, AC4; revisión de seguridad y aprobación de Daniel
