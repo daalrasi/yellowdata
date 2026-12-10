@@ -83,4 +83,4 @@ Mover código ahora (solo la fase 3, con aprobación de Daniel), crear embedding
 - **AC9** · `project.md` describe la nueva estructura y la regla 2 revisada.
 
 ## Notas
-La regla 2 de `project.md` se revisa según esta spec (tarea T1 de la fase 1); mientras tanto sigue vigente. ERR-006 mantiene BM25 en producción de seguros.
+La regla 2 de `project.md` ya se revisó según esta spec (fase 1, T1): «stack propio por sector; algo pasa a `compartido/` solo cuando lo usan dos sectores». ERR-006 mantiene BM25 en producción de seguros.

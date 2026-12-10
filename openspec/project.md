@@ -13,8 +13,12 @@ yellowdata/
 ├── apps/
 │   ├── sitio/        yellowdata.com.co: vitrina y demos de todos los sectores
 │   └── <sector>/     plataforma de marca blanca (solo con operador real, ver reglas)
-├── motor/            motor de agentes común de las demos
-├── sectores/<id>/    paquete del sector: sector.json, corpus, datos sintéticos, prompts, tools
+├── motor/            motor de agentes del sector seguros (pasará a sectores/seguros/motor, BASE-010 fase 3)
+├── sectores/
+│   ├── sector.schema.json   formato de sector.json (BASE-008, BASE-010)
+│   └── <id>/         paquete del sector: sector.json (stack, rag y rutas de código), datos sintéticos, prompts, tools
+├── compartido/       solo lo que usan 2 o más sectores (aún no existe; primer candidato: rag/, BASE-010 fase 4)
+├── scripts/          controles del repo: validar-sectores.mjs, revisar-imports-sectores.mjs, revisar-permisos.mjs, tablero.mjs
 ├── deploy/           demo en vivo agendada
 └── openspec/
     ├── base/         lo común a todo Yellowdata (repo, hosting, DNS, demo en vivo) → BASE-NNN
@@ -30,7 +34,9 @@ yellowdata/
 | Pieza | Dónde vive | Cuándo corre |
 |---|---|---|
 | `apps/sitio` (Next.js) | Hosting cPanel de Colombia Hosting (`next start`, sitio completo) | Siempre |
-| `motor/` (FastAPI + agentes) | Máquina temporal (Droplet) desde el Registry | Solo durante una demo agendada |
+| `motor/` (FastAPI + agentes del sector seguros) | Máquina temporal (Droplet) desde el Registry | Solo durante una demo agendada |
+| `sectores/<id>/sector.json` | Repo; la CI lo valida contra `sectores/sector.schema.json` y revisa que ningún sector importe a otro | En cada PR |
+| `compartido/` (futuro) | Repo; solo código usado por dos o más sectores (BASE-010 R4) | — |
 | `apps/<sector>` | Por definir en la spec de cada plataforma | Siempre, cuando exista un operador |
 | Plataforma Agro (`agro.yellowdata.com.co`) | Droplet permanente (distinto del temporal del motor): imagen de `apps/sitio` compilada con `AGRO_ONLY=1` (solo sirve `/sectores/agro/**`), detrás de Caddy y de Cloudflare (Full strict, el origen solo acepta a Cloudflare); imagen desde el Registry de GitLab; despliegue manual con `deploy/agro/desplegar.sh`. Primero la demo y luego marca blanca (AGR-004) | Siempre |
 | DNS `yellowdata.com.co` | Cloudflare (dominio registrado en Colombia Hosting) | Siempre |
@@ -39,8 +45,7 @@ yellowdata/
 
 ## Reglas de arquitectura
 1. **App propia por sector** solo cuando un operador real la usa con su marca y con datos de usuarios reales. Antes de eso, el sector es una demo dentro de `apps/sitio`.
-2. **Motor propio por sector** solo si necesita dependencias pesadas o una escala distinta. Si no, usa el motor común con su paquete de `sectores/<id>/`.
-> **Nota:** la regla 2 se revisará según [BASE-010](base/BASE-010-componentes-por-sector/spec.md): cada sector tendrá su propio stack y `motor/` pasará a ser el del sector seguros. Sigue vigente hasta que se complete la fase 1 de esa spec.
+2. **Stack propio por sector; algo pasa a `compartido/` solo cuando lo usan dos sectores** ([BASE-010](base/BASE-010-componentes-por-sector/spec.md) R4). Cada sector declara su stack (lenguaje, gestor, lockfile, CI, imagen, despliegue y rutas de código) en `sectores/<id>/sector.json`, con su propio lockfile, job de CI, auditoría de dependencias y despliegue. Un sector no importa código de otro (lo verifica `scripts/revisar-imports-sectores.mjs` en la CI). `motor/` es hoy el motor del sector seguros, no un motor común; su traslado a `sectores/seguros/` es la fase 3 de BASE-010 y lo decide Daniel.
 
 3. **Seguridad por diseño.** Toda spec incluye una sección «Seguridad» y al menos un criterio de aceptación de seguridad con prueba automática (SEC-001). Ninguna app con usuarios reales sale a producción sin cumplir SEC-002 a SEC-012.
 

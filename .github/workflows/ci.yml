@@ -128,7 +128,7 @@ jobs:
       - run: bash deploy/agro/pruebas/caddy-origen.sh
 
   controles-repo:
-    name: Controles del repo (permisos y hook de heredoc)
+    name: Controles del repo (permisos, heredoc, sectores e imports)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
@@ -141,3 +141,8 @@ jobs:
       - run: node scripts/revisar-permisos.mjs
       # ERR-008: el hook que bloquea heredocs hacia archivos (patrón entre comillas: Node no acepta la carpeta)
       - run: node --test ".claude/hooks/*.test.mjs"
+      # BASE-008 R2 y BASE-010 R1: cada sectores/<id>/ trae un sector.json válido (falla con sector, campo y motivo)
+      # BASE-010 R3: ningún sector importa código de otro (rutas_codigo de sector.json)
+      - run: node --test scripts/validar-sectores.test.mjs scripts/revisar-imports-sectores.test.mjs
+      - run: node scripts/validar-sectores.mjs
+      - run: node scripts/revisar-imports-sectores.mjs

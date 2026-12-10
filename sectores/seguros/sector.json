@@ -2,8 +2,38 @@
   "id": "seguros",
   "nombre": "Seguros",
   "caso": "Asistente Yelo · Seguros Bolívar",
+  "estado": "demo",
   "fuentes": ["https://www.segurosbolivar.com"],
   "corpus": "apps/sitio/data/sectores/seguros/corpus.json",
   "intenciones": ["siniestro", "canales", "comparar", "recomendacion", "informacion"],
-  "fijados": { "siniestro": ["canales-de-atencion#007"], "canales": ["canales-de-atencion#007"] }
+  "fijados": { "siniestro": ["canales-de-atencion#007"], "canales": ["canales-de-atencion#007"] },
+  "stack": {
+    "lenguaje": "Python",
+    "gestor": "uv",
+    "lockfile": "motor/uv.lock",
+    "ci": [
+      { "workflow": "ci.yml", "job": "motor" },
+      { "workflow": "motor-imagen.yml", "job": "motor-imagen" }
+    ],
+    "imagen": "motor",
+    "despliegue": "Droplet temporal por demo agendada, desde el Registry de GitLab (BASE-005)",
+    "rutas_codigo": [
+      "motor",
+      "sectores/seguros",
+      "apps/sitio/components/casos",
+      "apps/sitio/components/robot",
+      "apps/sitio/lib/local",
+      "apps/sitio/lib/asistente.ts",
+      "apps/sitio/lib/acceso.ts",
+      "apps/sitio/lib/en-vivo.ts",
+      "apps/sitio/app/casos/asistente-seguros",
+      "apps/sitio/app/api/asistente",
+      "apps/sitio/data/sectores/seguros"
+    ]
+  },
+  "rag": {
+    "coleccion": "seguros",
+    "consulta_a": [],
+    "embeddings": false
+  }
 }

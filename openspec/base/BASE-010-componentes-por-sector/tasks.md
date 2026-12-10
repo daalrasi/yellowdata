@@ -1,10 +1,10 @@
 # Tareas · BASE-010
 
 ## Fase 1 · Documentación y sector.json
-- [ ] T1 Revisar la regla 2 y la estructura en `project.md` según esta spec (R1, AC9) (asistente)
-- [ ] T2 Ampliar el esquema de `sector.json` con `stack` y `rag`, y validarlo en la CI (R1, AC1) (asistente)
-- [ ] T3 `sector.json` de seguros, agro y salud con su stack (AC1) (asistente)
-- [ ] T4 Prueba automática de que un sector no importa código de otro (R3, AC3) (asistente)
+- [x] T1 Revisar la regla 2 y la estructura en `project.md` según esta spec (R1, AC9) (asistente)
+- [x] T2 Ampliar el esquema de `sector.json` con `stack` y `rag`, y validarlo en la CI (R1, AC1) (asistente)
+- [x] T3 `sector.json` de seguros, agro y salud con su stack (AC1) (asistente)
+- [x] T4 Prueba automática de que un sector no importa código de otro (R3, AC3) (asistente)
 
 ## Fase 2 · CI y Dependabot por sector
 - [ ] T5 Jobs de CI con filtro por rutas y auditoría de dependencias por sector (R2, AC2) (asistente)

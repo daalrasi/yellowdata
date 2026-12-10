@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yellowdata.com.co/schemas/sector.schema.json",
+  "title": "sector.json",
+  "description": "Paquete de un sector de Yellowdata (BASE-008 R2 y BASE-010 R1, R8, R9). Documentación del formato: la validación real la hace scripts/validar-sectores.mjs, que además comprueba lo que JSON Schema no expresa (id igual a la carpeta, archivos y jobs existentes, consulta_a apuntando a sectores reales).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "nombre", "estado", "fuentes", "stack", "rag"],
+  "properties": {
+    "id": {
+      "description": "Debe coincidir con el nombre de la carpeta sectores/<id>/.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "nombre": { "type": "string", "minLength": 1 },
+    "caso": { "description": "Nombre del caso o producto de la demo (opcional).", "type": "string", "minLength": 1 },
+    "estado": { "enum": ["demo", "en-construccion", "produccion"] },
+    "fuentes": {
+      "description": "Fuentes públicas del corpus. Lista vacía si el sector solo usa datos sintéticos.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^https://" }
+    },
+    "corpus": {
+      "description": "Ruta desde la raíz del repo al corpus del sector. Solo para sectores con RAG; si está, intenciones y fijados son obligatorios.",
+      "type": "string",
+      "minLength": 1
+    },
+    "intenciones": {
+      "description": "Intenciones del modo local. Obligatoria (no vacía) si hay corpus; no se declara si no lo hay.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "fijados": {
+      "description": "Fragmentos fijados por intención (fragmento_id). Las claves deben estar en intenciones.",
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+    },
+    "stack": {
+      "description": "Stack propio del sector (BASE-010 R1). El objeto y todas sus claves deben existir; los valores pueden ser null solo si estado es en-construccion (imagen puede ser null siempre).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lenguaje", "gestor", "lockfile", "ci", "imagen", "despliegue", "rutas_codigo"],
+      "properties": {
+        "lenguaje": { "type": ["string", "null"] },
+        "gestor": { "type": ["string", "null"] },
+        "lockfile": { "description": "Ruta desde la raíz del repo.", "type": ["string", "null"] },
+        "ci": {
+          "description": "Workflow de GitHub Actions y job del sector; un objeto o una lista de ellos.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/ci" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/ci" } }
+          ]
+        },
+        "imagen": { "description": "Nombre de la imagen en el Registry o null si el sector no publica imagen.", "type": ["string", "null"] },
+        "despliegue": { "type": ["string", "null"] },
+        "rutas_codigo": {
+          "description": "Rutas del repo (carpetas o archivos) que son código propio del sector. La prueba de imports (BASE-010 R3) impide que otro sector las importe.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
+    "rag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coleccion"],
+      "properties": {
+        "coleccion": {
+          "description": "Colección propia del sector (igual al id) o null si el sector aún no tiene corpus. Obligatoria si hay corpus.",
+          "type": ["string", "null"]
+        },
+        "consulta_a": {
+          "description": "Otros sectores cuyas colecciones puede consultar (R8). Por defecto vacía.",
+          "type": "array",
+          "default": [],
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "uniqueItems": true
+        },
+        "embeddings": {
+          "description": "Solo true con una evaluación que lo justifique (R9, R10). Por defecto false.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["workflow", "job"],
+      "properties": {
+        "workflow": { "description": "Archivo dentro de .github/workflows/.", "type": "string", "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$" },
+        "job": { "description": "Id del job dentro del workflow.", "type": "string", "pattern": "^[A-Za-z0-9_-]+$" }
+      }
+    }
+  }
+}
