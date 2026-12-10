@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Geist, Geist_Mono } from "next/font/google";
+import { modoSoloAgro } from "@/lib/agro/solo-agro";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,11 +20,14 @@ export const metadata: Metadata = {
     "Asistentes con IA, analítica y automatización con datos. Casos reales y demos interactivas.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // AGRO_ONLY: la CSP lleva un nonce por petición (proxy.ts) y Next solo lo aplica en render dinámico.
+  // Sin la variable el sitio sigue siendo estático, igual que antes.
+  if (modoSoloAgro()) await connection();
   return (
     <html
       lang="es"

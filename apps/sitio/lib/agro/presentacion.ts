@@ -2,6 +2,9 @@ import { Apple, Carrot, Milk, Package, Sprout, Waves, Wheat, type LucideIcon } f
 import { PRODUCTORES } from "./datos";
 import type { Linea, Productor } from "./tipos";
 
+/** Ruta base de la demo agro dentro de la sección del sector (AGR-003). Única fuente para todos los enlaces. */
+export const RUTA_DEMO_AGRO = "/sectores/agro/plataforma";
+
 /** Ícono y color tenue por línea de producto (sin fotos: la demo usa íconos propios). */
 export const ESTILO_LINEA: Record<Linea, { icono: LucideIcon; fondo: string }> = {
   hortalizas: { icono: Carrot, fondo: "bg-emerald-100 text-emerald-800" },

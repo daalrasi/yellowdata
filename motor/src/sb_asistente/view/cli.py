@@ -12,8 +12,6 @@ from typing import TextIO
 
 from sb_asistente.config import (
     API_PORT,
-    EMBEDDINGS_PROVIDER,
-    EMBEDDINGS_PROVIDERS,
     GOLD_DIR,
     LLM_PROVIDER,
     MLFLOW_PUERTO,
@@ -102,11 +100,8 @@ def build_parser() -> argparse.ArgumentParser:
     nueva.add_argument("nombre")
     nueva.add_argument("--descripcion", required=True)
     nueva.add_argument("--uso", default="desarrollo", choices=["asistente", "desarrollo"])
-    rag = sub.add_parser("rag", help="Base vectorial Chroma y búsqueda híbrida")
+    rag = sub.add_parser("rag", help="Búsqueda híbrida (BM25 + Qdrant) y su evaluación")
     rag_sub = rag.add_subparsers(dest="rag_command", required=True)
-    idx = rag_sub.add_parser("indexar", help="Indexa data/gold/chunks.jsonl en data/vector/")
-    idx.add_argument("--embeddings", default=EMBEDDINGS_PROVIDER, choices=list(EMBEDDINGS_PROVIDERS))
-    idx.add_argument("--reset", action="store_true", help="Vacía el índice antes de indexar")
     bus = rag_sub.add_parser("buscar", help="Prueba la recuperación híbrida")
     bus.add_argument("consulta")
     bus.add_argument("-k", type=int, default=RAG_K)
@@ -247,10 +242,6 @@ def _rag(args: argparse.Namespace) -> int:
     """Subcomandos de la base vectorial."""
     from sb_asistente.controller.agente import recuperador_por_defecto
 
-    if args.rag_command == "indexar":
-        info = herramientas.indexar_rag(args.embeddings, args.reset)
-        print(f"Índice listo: {info.fragmentos} fragmentos · {info.proveedor}/{info.modelo} → data/vector/")
-        return 0
     if args.rag_command == "evaluar":
         modo, resultados = herramientas.evaluar_rag(args.k)
         print(f"Modo: {modo}\n")

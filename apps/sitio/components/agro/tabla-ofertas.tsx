@@ -39,7 +39,7 @@ export function ListaOfertas({ ofertas }: { ofertas: Oferta[] }) {
               </div>
               <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium capitalize", ESTILO_ESTADO[o.estado])}>{o.estado}</span>
             </div>
-            <p className={cn(PRECIO, "text-sm")}>
+            <p data-cifra className={cn(PRECIO, "text-sm")}>
               {formatoKg(o.cantidadKg)} × {precioPorKg(formatoCOP(o.precioKg))} = <span className="font-medium">{total.ok ? formatoCOP(total.valor) : "—"}</span>
             </p>
             {o.mensaje && <p className="break-words rounded-lg bg-secondary px-3 py-2 text-sm">{o.mensaje}</p>}

@@ -8,6 +8,7 @@
   funciona y este módulo avisa con ``VisionNoDisponibleError``.
 """
 
+import logging
 from collections.abc import Iterable
 from dataclasses import dataclass
 from io import BytesIO
@@ -25,6 +26,8 @@ from sb_asistente.config import (
     YOLO_CONFIDENCE,
     YOLO_MODEL_PATH,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class ImagenInvalidaError(ValueError):
@@ -130,7 +133,8 @@ class DetectorYolo:
                     modelo = YOLO(str(self.modelo))
                     modelo(Image.new("RGB", (64, 64)), verbose=False)
                 except Exception as exc:  # noqa: BLE001 - pesos corruptos, sin red para descargarlos, etc.
-                    raise VisionNoDisponibleError(f"No se pudo cargar el modelo YOLO ({exc}).") from exc
+                    logger.warning("No se pudo cargar el modelo YOLO: %s", type(exc).__name__)
+                    raise VisionNoDisponibleError("No se pudo cargar el modelo de visión.") from exc
                 self._yolo = modelo
 
     def detectar(self, datos: bytes) -> ResultadoDeteccion:

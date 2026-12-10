@@ -21,7 +21,7 @@
 | RAG | Híbrido BM25 + vectores (Qdrant) con citas | ADR-018 |
 | Privacidad | Perfil por `usuario_id` (hash), foto no se guarda, personas difuminadas | ADR-020 |
 | Atribución | Sin coautor de IA en commits | ADR-023 |
-| Embeddings | Local Ollama en dev; **Voyage en producción** (evitar `fake`) | ADR-018 / SPEC-069 |
+| Embeddings | **BM25 en producción (ERR-006); embeddings solo en desarrollo** (Ollama + Qdrant) | ADR-018 / SPEC-069 |
 
 ## Convenciones
 
@@ -34,7 +34,7 @@
 
 - Gateway OpenClaw vivo en el Droplet (loopback + token) y WhatsApp vinculado con la SIM nueva.
 - **20 tools** `@tool` implementadas (8 originales + 12 en `model/herramientas.py`).
-- Pendiente: MCP propio (SPEC-078), embeddings `voyage` en producción, t-SNE/UMAP, HITL y
+- Pendiente: MCP propio (SPEC-078), t-SNE/UMAP, HITL y
   `security audit`.
 
 ## Dónde busco la verdad

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, PackageSearch } from "lucide-react";
 import { formatoCOP } from "@/lib/agro/calculos";
 import { useAgro } from "@/lib/agro/contexto";
-import { ESTILO_LINEA, formatoKg, precioPorKg, productorPorId } from "@/lib/agro/presentacion";
+import { ESTILO_LINEA, formatoKg, precioPorKg, productorPorId, RUTA_DEMO_AGRO } from "@/lib/agro/presentacion";
 import { ETIQUETA_LINEA } from "@/lib/agro/tipos";
 import { cn } from "@/lib/utils";
 import { BTN_BORDE, FOCO, PRECIO, TARJETA } from "./estilos";
@@ -12,7 +12,7 @@ import { Simulador } from "./simulador";
 
 function Volver() {
   return (
-    <Link href="/apps/agro" className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground", FOCO)}>
+    <Link href={RUTA_DEMO_AGRO} className={cn("inline-flex min-h-11 items-center gap-2 rounded-lg text-sm text-muted-foreground hover:text-foreground", FOCO)}>
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />
       Volver al marketplace
     </Link>
@@ -32,7 +32,7 @@ export function DetalleProducto({ id }: { id: string }) {
         <PackageSearch className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
         <h1 className="text-xl font-semibold">No encontramos este producto</h1>
         <p className="text-sm text-muted-foreground">Puede que el enlace esté mal escrito o que la demo se haya reiniciado.</p>
-        <Link href="/apps/agro" className={cn(BTN_BORDE)}>
+        <Link href={RUTA_DEMO_AGRO} className={cn(BTN_BORDE)}>
           Volver al marketplace
         </Link>
       </div>
@@ -60,7 +60,7 @@ export function DetalleProducto({ id }: { id: string }) {
             </span>
             <div className="min-w-0">
               <h1 className="text-xl font-semibold leading-tight">{producto.nombre}</h1>
-              <p className={cn(PRECIO, "text-lg")}>{precioPorKg(formatoCOP(producto.precioKg))}</p>
+              <p data-cifra className={cn(PRECIO, "text-lg")}>{precioPorKg(formatoCOP(producto.precioKg))}</p>
             </div>
           </div>
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MapPin } from "lucide-react";
 import { formatoCOP } from "@/lib/agro/calculos";
-import { ESTILO_LINEA, formatoKg, precioPorKg, productorPorId } from "@/lib/agro/presentacion";
+import { ESTILO_LINEA, formatoKg, precioPorKg, productorPorId, RUTA_DEMO_AGRO } from "@/lib/agro/presentacion";
 import type { Producto } from "@/lib/agro/tipos";
 import { cn } from "@/lib/utils";
 import { FOCO, PRECIO, TARJETA } from "./estilos";
@@ -14,7 +14,7 @@ export function TarjetaProducto({ producto }: { producto: Producto }) {
   const agotado = producto.disponibleKg <= 0;
   return (
     <Link
-      href={`/apps/agro/producto/${producto.id}`}
+      href={`${RUTA_DEMO_AGRO}/producto/${producto.id}`}
       className={cn(TARJETA, "flex min-w-0 flex-col gap-3 p-4 transition-colors hover:border-[color:var(--marca)]", FOCO)}
     >
       <div className="flex items-start gap-3">
@@ -31,7 +31,7 @@ export function TarjetaProducto({ producto }: { producto: Producto }) {
         </div>
       </div>
       <div className="flex items-end justify-between gap-2">
-        <p className={cn(PRECIO, "text-lg font-medium")}>{precioPorKg(formatoCOP(producto.precioKg))}</p>
+        <p data-cifra className={cn(PRECIO, "text-lg font-medium")}>{precioPorKg(formatoCOP(producto.precioKg))}</p>
         <p className={cn("text-sm", agotado ? "font-medium text-red-800" : "text-muted-foreground")}>
           {agotado ? "Agotado" : `${formatoKg(producto.disponibleKg)} disponibles`}
         </p>

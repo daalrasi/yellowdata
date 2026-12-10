@@ -14,11 +14,11 @@ WORKDIR /app
 
 # Dependencias primero (capa cacheable: solo cambia si cambia el lock)
 COPY pyproject.toml uv.lock README.md LICENSE ./
-RUN uv sync --frozen --no-dev --no-install-project --extra voyage
+RUN uv sync --frozen --no-dev --no-install-project
 
 # Código del paquete (editable: config.py ubica data/ relativo a /app)
 COPY src/ src/
-RUN uv sync --frozen --no-dev --extra voyage
+RUN uv sync --frozen --no-dev
 
 # Visión (SPEC-081): ultralytics con PyTorch de CPU. El torch del lock trae las librerías de GPU
 # (varios GB); aquí se instala la variante CPU. Va DESPUÉS de `uv sync`, que borra lo que no está en

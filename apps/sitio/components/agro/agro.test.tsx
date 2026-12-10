@@ -26,7 +26,7 @@ describe("tarjeta y simulador", () => {
   it("la tarjeta muestra precio por kilo y disponible, y es un enlace al detalle", () => {
     render(<TarjetaProducto producto={producto} />);
     const enlace = screen.getByRole("link");
-    expect(enlace).toHaveAttribute("href", `/apps/agro/producto/${producto.id}`);
+    expect(enlace).toHaveAttribute("href", `/sectores/agro/plataforma/producto/${producto.id}`);
     const precio = `$${new Intl.NumberFormat("es-CO").format(producto.precioKg)}/kg`;
     expect(within(enlace).getByText(precio)).toBeInTheDocument();
     expect(within(enlace).getByText(/disponibles/)).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe("tarjeta y simulador", () => {
     await user.type(screen.getByLabelText("Cantidad (kg)"), "10");
     await user.click(screen.getByRole("button", { name: /Enviar oferta/ }));
     expect(await screen.findByText("Oferta enviada · pendiente")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Ver como productor" })).toHaveAttribute("href", "/apps/agro/productor");
+    expect(screen.getByRole("link", { name: "Ver como productor" })).toHaveAttribute("href", "/sectores/agro/plataforma/productor");
   });
 });
 
@@ -165,7 +165,7 @@ describe("detalle", () => {
       </AgroProvider>,
     );
     expect(await screen.findByRole("heading", { name: /No encontramos este producto/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Volver al marketplace/ })).toHaveAttribute("href", "/apps/agro");
+    expect(screen.getByRole("link", { name: /Volver al marketplace/ })).toHaveAttribute("href", "/sectores/agro/plataforma");
   });
 
   it("un producto de la semilla muestra ficha, certificados ficticios y simulador", () => {
@@ -193,7 +193,7 @@ describe("AC4: localStorage corrupto", () => {
       </AgroProvider>,
     );
     await waitFor(() => {
-      const tarjetas = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/apps/agro/producto/"));
+      const tarjetas = screen.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/sectores/agro/plataforma/producto/"));
       expect(tarjetas).toHaveLength(PRODUCTOS_SEMILLA.length);
     });
     expect(screen.getByRole("heading", { name: "Marketplace" })).toBeInTheDocument();

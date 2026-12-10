@@ -14,6 +14,7 @@ description: Crea o completa una spec de OpenSpec (spec.md, plan.md y tasks.md) 
 - **Carpeta:** `openspec/<área>/<ID>-<nombre-corto>/` con `spec.md`, `plan.md` y `tasks.md`.
 - **Problema:** lo que pasa hoy y a quién afecta. Sin soluciones.
 - **Requisitos (R1…):** cada uno verificable, en presente («DEBE…»). Uno por idea. Nada de «rápido», «seguro» o «amigable» sin medida.
+- **Demos de un sector:** toda demo vive dentro de `/sectores/<id>` con el Navbar y el Footer del sitio; nunca en una ruta aislada. La spec lo pide como requisito y agrega la ruta de la demo a la prueba e2e de «Navbar presente» (ERR-005, L-005).
 - **Fuera de alcance:** lo que no se hace, para cortar supuestos.
 - **Seguridad (obligatoria):** lista los riesgos que toca la spec y las SEC que aplican (`openspec/seguridad/`). Si toca entradas, sesiones, datos de usuarios, pagos, archivos, agentes o secretos, debe haber controles concretos.
 - **Criterios de aceptación (AC1…):** comprobables, idealmente con prueba automática; al menos uno de seguridad.

@@ -7,6 +7,7 @@
 - Cada turno devuelve la traza de tools para el front y el panel de agentes.
 """
 
+import logging
 import re
 import sqlite3
 import time
@@ -38,6 +39,7 @@ from sb_asistente.config import (
 from sb_asistente.controller import mercado as mercado_ctrl
 from sb_asistente.controller import recomendador
 from sb_asistente.controller.chat import FUERA
+from sb_asistente.controller.fallos import MSG_RESPUESTA_FALLIDA, con_id, registrar_fallo
 from sb_asistente.model import panel
 from sb_asistente.model.agente import (
     TOOLS_CON_FUENTES,
@@ -72,12 +74,16 @@ from sb_asistente.model.herramientas import (
 from sb_asistente.model.llm.prompts import MCP_INSTRUCTIONS as MCP_INSTRUCTIONS
 from sb_asistente.model.llm.service import build_llm
 from sb_asistente.model.memoria import PerfilStore, abrir_store, extraer_hechos
-from sb_asistente.model.rag import indice
 from sb_asistente.model.rag.blindaje import cargar_corpus_demo
 from sb_asistente.model.rag.hibrido import RecuperadorHibrido
 from sb_asistente.model.rag.qdrant import BuscadorQdrant
 from sb_asistente.model.router import Decision, enrutar
 from sb_asistente.model.trazas import iniciar_medicion, linea_turno, registrar_turno
+
+logger = logging.getLogger(__name__)
+
+# Etiqueta fija del modo sin vectores: es el modo de producción (ERR-006), no un error.
+MODO_BM25 = "BM25"
 
 CONVERSACION_VALIDA = re.compile(r"^[A-Za-z0-9_-]{6,64}$")
 _URL = re.compile(r"https?://[^\s)\]>\"']+")
@@ -148,7 +154,7 @@ def _qdrant(
 def recuperador_por_defecto(
     qdrant_dir: Path = QDRANT_DIR, incluir_demo: bool = CORPUS_DEMO
 ) -> tuple[RecuperadorHibrido, str]:
-    """BM25 + Qdrant (ANN con filtro de payload); si no hay Qdrant, BM25 + Chroma; si no, solo BM25.
+    """BM25 + Qdrant (ANN con filtro de payload); si no hay Qdrant, solo BM25 (modo de producción).
 
     El corpus es el de todas las aseguradoras (Bolívar + mercado, SPEC-069), no solo el principal.
     """
@@ -157,12 +163,9 @@ def recuperador_por_defecto(
     chunks = base + demo
     try:
         return RecuperadorHibrido(chunks, _qdrant(base, qdrant_dir, demo)), "híbrido (BM25 + Qdrant)"
-    except Exception:  # noqa: BLE001 - sin Ollama o sin índice: se prueba el siguiente
-        pass
-    try:
-        return RecuperadorHibrido(chunks, indice.abrir()), "híbrido (BM25 + Chroma)"
-    except indice.IndiceError:
-        return RecuperadorHibrido(chunks), "solo BM25 (falta el índice: make index)"
+    except Exception as exc:  # noqa: BLE001 - sin Ollama o sin índice: queda solo BM25
+        logger.info("Qdrant no disponible: %s", type(exc).__name__)  # sin str(exc): puede traer rutas
+        return RecuperadorHibrido(chunks), MODO_BM25
 
 
 @lru_cache(maxsize=1)
@@ -431,7 +434,8 @@ class AgenteAsistente:
             turno = self._trazar(self._turno(estado, conversacion_id, decision, usuario_id), inicio, tiempos)
             yield {"tipo": "final", "turno": turno.a_dict()}
         except Exception as exc:  # noqa: BLE001 - el flujo se cierra con un evento de error legible
-            yield {"tipo": "error", "detalle": str(exc) or type(exc).__name__}
+            cid = registrar_fallo(logger, "agente/stream", exc)
+            yield {"tipo": "error", "detalle": con_id(MSG_RESPUESTA_FALLIDA, cid)}
 
     def _turno(
         self, estado: dict[str, Any], conversacion_id: str, decision: Decision, usuario_id: str | None

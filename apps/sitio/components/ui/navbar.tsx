@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import React from "react";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import Logo from "@/components/ui/logo";
@@ -10,6 +11,7 @@ import Logo from "@/components/ui/logo";
 const NAV_LINKS = [
   { label: "Demos", href: "/#demos" },
   { label: "Servicios", href: "/#servicios" },
+  { label: "Sectores", href: "/sectores/agro" },
   { label: "Casos", href: "/casos/asistente-seguros" },
   { label: "Proceso", href: "/#proceso" },
   { label: "Contacto", href: "/#contacto" },
@@ -17,6 +19,9 @@ const NAV_LINKS = [
 
 const Navbar = () => {
   const [open, setOpen] = React.useState(false);
+  const pathname = usePathname();
+  // Estado activo: solo las rutas de página (las anclas "/#…" no marcan activo).
+  const activo = (href: string) => !href.includes("#") && (pathname === href || pathname?.startsWith(`${href}/`));
 
   return (
     <motion.header
@@ -35,7 +40,8 @@ const Navbar = () => {
             <Link
               key={link.label}
               href={link.href}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              aria-current={activo(link.href) ? "page" : undefined}
+              className={`text-sm transition-colors hover:text-foreground ${activo(link.href) ? "font-medium text-foreground" : "text-muted-foreground"}`}
             >
               {link.label}
             </Link>
@@ -70,7 +76,8 @@ const Navbar = () => {
                 key={link.label}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                aria-current={activo(link.href) ? "page" : undefined}
+                className={`text-sm transition-colors hover:text-foreground ${activo(link.href) ? "font-medium text-foreground" : "text-muted-foreground"}`}
               >
                 {link.label}
               </Link>

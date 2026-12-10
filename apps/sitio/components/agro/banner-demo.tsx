@@ -5,7 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { useAgro } from "@/lib/agro/contexto";
 import { cn } from "@/lib/utils";
 
-/** Banner fijo: avisa que todo es ficticio y permite reiniciar la demo (con confirmación). */
+/** Banner de la demo (no es sticky: dentro del sitio el Navbar ya es fijo y chocaría con él): avisa que todo es ficticio y permite reiniciar la demo (con confirmación). */
 export function BannerDemo() {
   const { reiniciar } = useAgro();
   const [confirmando, setConfirmando] = useState(false);
@@ -13,7 +13,7 @@ export function BannerDemo() {
     "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
   return (
-    <div className="sticky top-0 z-50 bg-hero-bg text-hero-fg">
+    <div className="relative bg-hero-bg text-hero-fg">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-0.5">
         <p className="text-xs font-medium">Demo con datos ficticios</p>
         {confirmando ? (

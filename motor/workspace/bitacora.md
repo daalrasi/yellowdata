@@ -33,7 +33,7 @@ Formato de cada entrada:
 
 ### Pendiente
 - MCP propio (SPEC-078): servidor FastMCP montado en `/mcp` y registrado en OpenClaw.
-- Embeddings `voyage` en producción y reindexado (arregla el «Error interno del servidor»).
+- Embeddings `voyage` en producción y reindexado (arregla el «Error interno del servidor»). _Reemplazado por ERR-006: producción usa BM25._
 - t-SNE o UMAP del corpus.
 - HITL (`escalar_a_humano` ya existe; falta el flujo de confirmación) y `openclaw security audit`.
 - Recoger los números E.164 de los invitados y cargarlos en `allowFrom` antes del 28/11.

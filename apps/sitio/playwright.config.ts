@@ -19,7 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command: `npm run build && npm run start -- -p ${PUERTO}`,
-    url: `http://localhost:${PUERTO}/apps/agro`,
+    url: `http://localhost:${PUERTO}/sectores/agro/plataforma`,
     reuseExistingServer: false,
     timeout: 240_000,
   },

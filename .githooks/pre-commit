@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opcional (ERR-003): bloquea el commit si hay archivos versionados de solo lectura.
+# Se activa con: git config core.hooksPath .githooks
+exec node scripts/revisar-permisos.mjs

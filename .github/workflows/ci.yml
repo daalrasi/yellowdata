@@ -5,6 +5,9 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  schedule:
+    # Lunes 11:00 UTC (6 a. m. Colombia): detecta CVE nuevos aunque el lock no cambie (SEC-008)
+    - cron: "0 11 * * 1"
 
 permissions:
   contents: read
@@ -40,9 +43,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
+          version: "0.13.1"  # uv exacto, igual que en local (SEC-003); al subirlo, sube también aquí
           enable-cache: true
           cache-dependency-glob: motor/uv.lock
       - run: uv sync --frozen
+      # Auditoría de dependencias de producción (ERR-001, SEC-003): falla ante cualquier vulnerabilidad conocida
+      - name: Auditar dependencias de Python
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt > /tmp/requisitos.txt
+          uvx pip-audit@2.10.1 -r /tmp/requisitos.txt --disable-pip --no-deps
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       # Sin red ni API: fixtures locales y LLM falso (no gasta saldo de ningún proveedor)
@@ -61,7 +70,11 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/sitio/package-lock.json
+      # El lock debe traer los binarios de todas las plataformas antes de instalar (ERR-002, L-002)
+      - run: node scripts/revisar-lockfile.mjs package-lock.json
       - run: npm ci --no-audit --no-fund
+      # Falla ante vulnerabilidades altas o críticas en dependencias de producción (ERR-001, SEC-003)
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm test
@@ -69,6 +82,7 @@ jobs:
 
   e2e:
     name: Sitio e2e (Playwright)
+    if: github.event_name != 'schedule'  # el cron solo audita dependencias
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -80,12 +94,46 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/sitio/package-lock.json
+      # El lock debe traer los binarios de todas las plataformas antes de instalar (ERR-002, L-002)
+      - run: node scripts/revisar-lockfile.mjs package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Modo AGRO_ONLY (AGR-004): build y start propios en otro puerto; verifica rutas, CSP y cabeceras
+      - run: npm run test:e2e:agro
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-report
-          path: apps/sitio/playwright-report/
+          path: |
+            apps/sitio/playwright-report/
+            apps/sitio/playwright-report-agro/
           retention-days: 7
+
+  scripts-agro:
+    name: Scripts de despliegue Agro (validaciones y Caddy)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Sintaxis de los scripts
+        run: for f in deploy/agro/*.sh deploy/agro/pruebas/*.sh; do bash -n "$f"; done
+      # Funciones de validación (IP, rangos de Cloudflare, ufw, etiquetas y digests): sin red ni Docker
+      - run: bash deploy/agro/pruebas/pruebas.sh
+      # Caddy rechaza lo que no viene de Cloudflare (mTLS y 403): usa Docker y CAs sintéticas
+      - run: bash deploy/agro/pruebas/caddy-origen.sh
+
+  controles-repo:
+    name: Controles del repo (permisos y hook de heredoc)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # ERR-003: archivos versionados sin permiso de escritura
+      - run: node --test scripts/revisar-permisos.test.mjs
+      - run: node scripts/revisar-permisos.mjs
+      # ERR-008: el hook que bloquea heredocs hacia archivos (patrón entre comillas: Node no acepta la carpeta)
+      - run: node --test ".claude/hooks/*.test.mjs"

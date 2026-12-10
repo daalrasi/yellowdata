@@ -66,4 +66,6 @@ def test_descubrir_sin_red_responde_503(monkeypatch):
     # Act
     r = cliente.post("/pipeline/descubrir")
     # Assert
-    assert r.status_code == 503 and "sin red" in r.json()["detalle"]
+    assert r.status_code == 503
+    assert "sin red" not in r.json()["detalle"]
+    assert r.json()["detalle"].startswith("El servicio externo no respondió; intenta de nuevo")

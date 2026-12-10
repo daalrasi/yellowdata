@@ -1,0 +1,34 @@
+# Actualizaciones semanales de dependencias (ERR-001, SEC-003).
+# Dependabot no recibe secretos; solo abre PRs que pasan por la CI.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /apps/sitio
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    groups:
+      parches-y-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /motor
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    groups:
+      parches-y-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      acciones:
+        patterns: ["*"]

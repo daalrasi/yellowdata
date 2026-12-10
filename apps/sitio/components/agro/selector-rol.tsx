@@ -4,13 +4,14 @@ import Link from "next/link";
 import { LayoutDashboard, ShoppingBasket, Tractor, type LucideIcon } from "lucide-react";
 import { useAgro } from "@/lib/agro/contexto";
 import type { Rol } from "@/lib/agro/tipos";
+import { RUTA_DEMO_AGRO } from "@/lib/agro/presentacion";
 import { cn } from "@/lib/utils";
 import { FOCO } from "./estilos";
 
 export const RUTAS_ROL: Record<Rol, string> = {
-  comprador: "/apps/agro",
-  productor: "/apps/agro/productor",
-  operador: "/apps/agro/operador",
+  comprador: RUTA_DEMO_AGRO,
+  productor: `${RUTA_DEMO_AGRO}/productor`,
+  operador: `${RUTA_DEMO_AGRO}/operador`,
 };
 
 const ROLES_UI: { rol: Rol; etiqueta: string; icono: LucideIcon }[] = [

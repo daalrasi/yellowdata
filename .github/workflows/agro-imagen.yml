@@ -1,0 +1,155 @@
+name: Imagen Agro
+
+# AGR-004 (R3, R7): construye la imagen de la Plataforma Agro (apps/sitio con AGRO_ONLY=1), la escanea
+# con Trivy y, solo en push a main o en una etiqueta v*, la publica en el Container Registry de GitLab.
+# En los PR solo construye y escanea: nunca publica ni usa los secretos del Registry.
+#
+# Dos jobs: `imagen` (build + escaneo, corre en todo) y `publicar` (solo push; usa el environment
+# `registry-agro`, donde viven los secretos y donde Daniel puede exigir revisores). `publicar` sube la
+# MISMA imagen que se escaneó (se pasa como artefacto), no una reconstruida, e imprime su digest.
+#
+# Configuración (una sola vez, en GitHub; ver deploy/agro/README.md):
+#   - Environment `registry-agro` (Settings → Environments) con los secretos:
+#       GITLAB_REGISTRY_USER   nombre del deploy token de GitLab
+#       GITLAB_REGISTRY_TOKEN  su valor, con SOLO `write_registry` (y `read_registry`)
+#     y, recomendado, revisores obligatorios y limitado a las ramas/etiquetas main y v*.
+#   - Ruleset que proteja las etiquetas `v*` (solo Daniel puede crearlas).
+#   - Variable GITLAB_IMAGEN_AGRO (opcional): imagen sin etiqueta; por defecto
+#     registry.gitlab.com/daalrasi/yellowdata-plataforma/agro, el mismo proyecto que recibe el espejo.
+# Sin los secretos, `publicar` avisa que no publicó (no falla).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "apps/sitio/**"
+      - "deploy/agro/**"
+      - ".github/workflows/agro-imagen.yml"
+
+permissions:
+  contents: read
+
+# En un PR el trabajo viejo se cancela; en main y en etiquetas NO (no se debe cortar una publicación).
+concurrency:
+  group: agro-imagen-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGEN: ${{ vars.GITLAB_IMAGEN_AGRO || 'registry.gitlab.com/daalrasi/yellowdata-plataforma/agro' }}
+
+jobs:
+  imagen:
+    name: Imagen Agro (build y Trivy)
+    runs-on: ubuntu-latest
+    outputs:
+      etiquetas: ${{ steps.etiquetas.outputs.lista }}
+      corto: ${{ steps.etiquetas.outputs.corto }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Etiquetas de la imagen
+        id: etiquetas
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          corto="${GITHUB_SHA::7}"
+          etiquetas="${IMAGEN}:${corto}"
+          # La etiqueta git solo se usa si tiene la forma de una etiqueta de Docker válida.
+          if [ "$REF_TYPE" = "tag" ] && printf '%s' "$REF_NAME" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$'; then
+            etiquetas="${etiquetas} ${IMAGEN}:${REF_NAME}"
+          fi
+          echo "corto=${corto}" >> "$GITHUB_OUTPUT"
+          echo "lista=${etiquetas}" >> "$GITHUB_OUTPUT"
+          echo "Etiquetas: ${etiquetas}"
+
+      - name: Construir la imagen (AGRO_ONLY=1)
+        env:
+          ETIQUETAS: ${{ steps.etiquetas.outputs.lista }}
+        run: |
+          args=()
+          for e in $ETIQUETAS; do args+=(-t "$e"); done
+          docker build --pull --build-arg AGRO_ONLY=1 "${args[@]}" apps/sitio
+
+      - name: Verificar que corre sin root y sin secretos de asistente
+        env:
+          ETIQUETA: ${{ steps.etiquetas.outputs.corto }}
+        run: |
+          usuario=$(docker run --rm --entrypoint id "${IMAGEN}:${ETIQUETA}" -u)
+          test "$usuario" != "0" || { echo "::error::la imagen corre como root"; exit 1; }
+          if docker image inspect "${IMAGEN}:${ETIQUETA}" --format '{{json .Config.Env}}' | grep -q 'ASSISTANT_API_URL'; then
+            echo "::error::la imagen de agro no debe llevar ASSISTANT_API_URL"
+            exit 1
+          fi
+
+      - name: Escanear con Trivy (HIGH y CRITICAL fallan)
+        env:
+          VERSION: 0.77.0
+          # SHA256 de trivy_${VERSION}_Linux-64bit.tar.gz, tomado de trivy_${VERSION}_checksums.txt de la
+          # release. Al subir VERSION, cambia también este valor (igual que gitleaks en ci.yml, SEC-003 R10).
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+          ETIQUETA: ${{ steps.etiquetas.outputs.corto }}
+        run: |
+          curl -sSfL -o trivy.tgz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
+          echo "${SHA256}  trivy.tgz" | sha256sum -c -
+          tar -xzf trivy.tgz trivy
+          # --ignore-unfixed: un CVE sin parche publicado no se puede corregir; los que sí tienen parche, fallan.
+          # --scanners vuln,secret: además de vulnerabilidades, busca secretos dentro de la imagen (AC6).
+          ./trivy image --no-progress --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 "${IMAGEN}:${ETIQUETA}"
+
+      - name: Guardar la imagen escaneada
+        if: github.event_name == 'push'
+        env:
+          ETIQUETAS: ${{ steps.etiquetas.outputs.lista }}
+        run: |
+          # shellcheck disable=SC2086
+          docker save -o imagen-agro.tar $ETIQUETAS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'push'
+        with:
+          name: imagen-agro
+          path: imagen-agro.tar
+          retention-days: 1
+
+  publicar:
+    name: Publicar en el Container Registry de GitLab
+    # Solo main o etiquetas v*; nunca en PR (los secretos no llegan a PR de forks).
+    if: github.event_name == 'push'
+    needs: imagen
+    runs-on: ubuntu-latest
+    environment: registry-agro
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: imagen-agro
+      - name: Publicar e imprimir el digest
+        env:
+          USUARIO: ${{ secrets.GITLAB_REGISTRY_USER }}
+          TOKEN: ${{ secrets.GITLAB_REGISTRY_TOKEN }}
+          ETIQUETAS: ${{ needs.imagen.outputs.etiquetas }}
+        run: |
+          if [ -z "$USUARIO" ] || [ -z "$TOKEN" ]; then
+            echo "::warning::Faltan GITLAB_REGISTRY_USER o GITLAB_REGISTRY_TOKEN en el environment registry-agro: la imagen no se publicó."
+            exit 0
+          fi
+          docker load -i imagen-agro.tar
+          registro="${IMAGEN%%/*}"
+          printf '%s' "$TOKEN" | docker login -u "$USUARIO" --password-stdin "$registro"
+          for e in $ETIQUETAS; do docker push "$e"; done
+          primera="${ETIQUETAS%% *}"
+          digest=$(docker image inspect "$primera" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^${IMAGEN}@" | head -1)
+          docker logout "$registro"
+          [ -n "$digest" ] || { echo "::error::no se obtuvo el digest publicado"; exit 1; }
+          echo "Digest publicado: ${digest}"
+          {
+            echo "### Imagen Agro publicada"
+            echo
+            echo "- Digest: \`${digest#*@}\`"
+            echo "- Desplegar por digest: \`./desplegar.sh ${digest#*@}\`"
+            echo "- Etiquetas: ${ETIQUETAS}"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -2,9 +2,9 @@
 
 Piezas (cada una cubre un tema de clase):
 
-- **Tools**: ``buscar_conocimiento`` (RAG híbrido sobre Qdrant, o Chroma de respaldo), ``recomendar_seguros``
-  (recomendador por perfil), ``clasificar_intencion`` (clasificador del chat) y, con el corpus de
-  mercado (SPEC-069/070/071), ``comparar_aseguradoras``, ``identificar_aseguradora`` y
+- **Tools**: ``buscar_conocimiento`` (RAG híbrido sobre Qdrant, o solo BM25 sin índice),
+  ``recomendar_seguros`` (recomendador por perfil), ``clasificar_intencion`` (clasificador del chat) y,
+  con el corpus de mercado (SPEC-069/070/071), ``comparar_aseguradoras``, ``identificar_aseguradora`` y
   ``canales_aseguradora``: el agente ya no responde solo por Seguros Bolívar.
 - **Salida estructurada**: ``RespuestaAgente`` (Pydantic) vía ``ToolStrategy``; el agente no
   puede terminar sin llenar el esquema.

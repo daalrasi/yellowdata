@@ -8,7 +8,6 @@ data/raw/*
 data/silver/*
 data/gold/*
 data/recomendador/*
-data/vector/
 data/memoria/
 data/modelos/
 data/mlflow.db

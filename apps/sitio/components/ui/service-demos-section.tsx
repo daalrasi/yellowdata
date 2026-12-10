@@ -110,7 +110,7 @@ const SectorPicker = ({ selectedId, onSelect }: SectorPickerProps) => (
     ))}
     {selectedId === "agro" && (
       <Link
-        href="/apps/agro"
+        href="/sectores/agro/plataforma"
         className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
       >
         Abrir la demo de la Plataforma Agro

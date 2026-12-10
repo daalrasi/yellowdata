@@ -94,7 +94,7 @@ export function PanelProductor() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{p.nombre}</p>
-                    <p className={cn(PRECIO, "text-xs text-muted-foreground")}>
+                    <p data-cifra className={cn(PRECIO, "text-xs text-muted-foreground")}>
                       {formatoKg(p.disponibleKg)} · {precioPorKg(formatoCOP(p.precioKg))}
                     </p>
                   </div>

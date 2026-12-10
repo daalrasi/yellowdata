@@ -100,7 +100,7 @@ export function PanelOperador() {
                 <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", ESTILO_ESTADO.pendiente)}>Pendiente</span>
               </div>
               <p className="break-words text-sm">{f.descripcion}</p>
-              <p className={cn(PRECIO, "text-xs text-muted-foreground")}>
+              <p data-cifra className={cn(PRECIO, "text-xs text-muted-foreground")}>
                 {ETIQUETA_LINEA[f.linea]} · {f.departamento} · {formatoKg(f.disponibleKg)} · {precioPorKg(formatoCOP(f.precioKg))}
               </p>
               <div className="flex gap-2 pt-1">
@@ -138,7 +138,7 @@ export function PanelOperador() {
                 </span>
               </div>
               <p className="text-xs text-muted-foreground">{r.origen.departamento}</p>
-              <p className={cn(PRECIO, "text-sm")}>
+              <p data-cifra className={cn(PRECIO, "text-sm")}>
                 {precioPorKg(formatoCOP(r.costoKg))} · {formatoKg(r.capacidadKg)}
               </p>
             </li>

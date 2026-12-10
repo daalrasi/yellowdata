@@ -109,4 +109,6 @@ def test_la_imagen_trae_yolo_con_pytorch_de_cpu_y_las_librerias_de_opencv():
     # Assert: sin esto, POST /fotos responde 503 en producción (SPEC-081)
     assert "--torch-backend cpu" in dockerfile and "ultralytics==" in dockerfile
     assert "libgl1" in dockerfile and "libglib2.0-0" in dockerfile
-    assert dockerfile.index("--extra voyage\n\n# Visión") < dockerfile.index("--torch-backend cpu")
+    assert "--extra voyage" not in dockerfile  # producción usa BM25 (ERR-006): sin embeddings de terceros
+    sincronizado = dockerfile.index("RUN uv sync --frozen --no-dev\n\n# Visión")
+    assert sincronizado < dockerfile.index("--torch-backend cpu")

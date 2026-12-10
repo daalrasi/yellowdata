@@ -57,8 +57,14 @@ from sb_asistente.controller import acceso as acceso_ctrl
 from sb_asistente.controller import chat, herramientas, recomendador
 from sb_asistente.controller import mercado as mercado_ctrl
 from sb_asistente.controller.agente import AgenteAsistente
+from sb_asistente.controller.fallos import (
+    MSG_DATOS_NO_LISTOS,
+    MSG_NO_ENCONTRADO,
+    MSG_SOLICITUD_INVALIDA,
+    mensaje_con_id,
+    texto_publico,
+)
 from sb_asistente.model.rag.hibrido import Fragmento, RecuperadorHibrido
-from sb_asistente.model.rag.indice import IndiceError
 from sb_asistente.view import dependencias as deps
 from sb_asistente.view.schemas import ChatIn, PreguntaIn, extraer_fuentes, rechazar_datos_personales
 
@@ -476,13 +482,13 @@ def ejecutar(llamada: object, ctx: Contexto) -> dict[str, object] | None:
     except RpcError as exc:
         respuesta = _error(exc.code, exc.message, id_, exc.data)
     except acceso_ctrl.AccesoDenegadoError as exc:
-        respuesta = _error(ACCESO_DENEGADO, str(exc), id_)
+        respuesta = _error(ACCESO_DENEGADO, texto_publico(exc), id_)
     except KeyError as exc:
-        respuesta = _error(NOT_FOUND, str(exc.args[0]) if exc.args else "No encontrado.", id_)
-    except (FileNotFoundError, IndiceError) as exc:
-        respuesta = _error(NOT_READY, f"Datos no listos: {exc}", id_)
+        respuesta = _error(NOT_FOUND, mensaje_con_id(logger, nombre, exc, MSG_NO_ENCONTRADO), id_)
+    except FileNotFoundError as exc:
+        respuesta = _error(NOT_READY, mensaje_con_id(logger, nombre, exc, MSG_DATOS_NO_LISTOS), id_)
     except ValueError as exc:
-        respuesta = _error(INVALID_PARAMS, str(exc), id_)
+        respuesta = _error(INVALID_PARAMS, mensaje_con_id(logger, nombre, exc, MSG_SOLICITUD_INVALIDA), id_)
     except Exception:  # noqa: BLE001 - el detalle va al log, no al cliente
         logger.exception("Error interno en el método JSON-RPC %s", nombre)
         respuesta = _error(INTERNAL_ERROR, "Error interno del servidor.", id_)

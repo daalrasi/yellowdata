@@ -29,7 +29,7 @@ class Fragmento:
 
 
 class BuscadorVectorial(Protocol):
-    """Lo mínimo que se usa de la base vectorial (Qdrant o Chroma; permite dobles en pruebas)."""
+    """Lo mínimo que se usa de la base vectorial (Qdrant; permite dobles en pruebas)."""
 
     def similarity_search(self, query: str, k: int = RAG_K, filter: dict | None = None) -> list:  # noqa: A002
         """Los ``k`` documentos más parecidos a la consulta, con un filtro de metadatos opcional."""
@@ -54,7 +54,7 @@ class CorpusVacioError(FileNotFoundError, ValueError):
 
 
 class RecuperadorHibrido:
-    """BM25 en memoria sobre los fragmentos + búsqueda vectorial (Qdrant o Chroma)."""
+    """BM25 en memoria sobre los fragmentos + búsqueda vectorial (Qdrant)."""
 
     def __init__(self, chunks: list[dict[str, object]], vectorial: BuscadorVectorial | None = None) -> None:
         """Construye el índice BM25; ``vectorial`` es opcional (sin él, solo BM25)."""

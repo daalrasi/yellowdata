@@ -53,6 +53,16 @@ from sb_asistente.controller import mercado as mercado_ctrl
 from sb_asistente.controller import salud as estado_servicio
 from sb_asistente.controller import whatsapp as whatsapp_ctrl
 from sb_asistente.controller.agente import AgenteAsistente
+from sb_asistente.controller.fallos import (
+    MSG_BASE_NO_LISTA,
+    MSG_BRONZE_VACIO,
+    MSG_DATOS_NO_LISTOS,
+    MSG_NO_ENCONTRADO,
+    MSG_SERVICIO_EXTERNO,
+    MSG_SOLICITUD_INVALIDA,
+    mensaje_con_id,
+    texto_publico,
+)
 from sb_asistente.model import skills
 from sb_asistente.model.llm.service import Answer
 from sb_asistente.model.vision.privacidad import a_jpeg_b64
@@ -111,7 +121,7 @@ def _exigir_codigo(codigo: str | None) -> None:
     try:
         acceso_ctrl.exigir(codigo)
     except acceso_ctrl.AccesoDenegadoError as exc:
-        raise HTTPException(403, str(exc)) from exc
+        raise HTTPException(403, texto_publico(exc)) from exc
 
 
 def requiere_codigo(codigo: Annotated[str | None, Header(alias=ACCESO_HEADER)] = None) -> None:
@@ -130,7 +140,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             await run_in_threadpool(vision.detector_por_defecto().cargar)
             logger.info("Modelo YOLO cargado para POST /fotos.")
         except Exception as exc:  # noqa: BLE001 - la API sigue sirviendo el resto de endpoints
-            logger.warning("No se pudo precargar YOLO (%s); /fotos lo intentará al primer uso.", exc)
+            logger.warning(
+                "No se pudo precargar YOLO (%s); /fotos lo intentará al primer uso.", type(exc).__name__
+            )
 
     mcp_lifespan = None
     try:
@@ -138,7 +150,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.router.routes.append(Mount("/mcp", app=mcp_app))
         mcp_lifespan = mcp_app.router.lifespan_context(mcp_app)
     except Exception as exc:  # noqa: BLE001 - sin corpus (p. ej. CI), /mcp simplemente no existe
-        logger.warning("MCP no montado (%s); /mcp no estará disponible.", exc)
+        logger.warning("MCP no montado (%s); /mcp no estará disponible.", type(exc).__name__)
 
     if mcp_lifespan is None:
         yield
@@ -232,7 +244,7 @@ def reprocesar() -> ProcesoOut:
     try:
         r = pipeline.process()
     except FileNotFoundError as exc:
-        raise HTTPException(503, f"No hay capturas en Bronze: {exc}. Ejecute: make data") from exc
+        raise HTTPException(503, mensaje_con_id(logger, "pipeline/procesar", exc, MSG_BRONZE_VACIO)) from exc
     return ProcesoOut(
         documentos=int(r["documentos"]),
         chunks=int(r["chunks"]),
@@ -246,7 +258,9 @@ def descubrir() -> DescubrimientoOut:
     try:
         plan = pipeline.discover(pipeline.new_session())
     except Exception as exc:  # noqa: BLE001 - sin red: se informa como servicio no disponible
-        raise HTTPException(503, f"No se pudo consultar el sitio: {exc}") from exc
+        raise HTTPException(
+            503, mensaje_con_id(logger, "pipeline/descubrir", exc, MSG_SERVICIO_EXTERNO)
+        ) from exc
     return DescubrimientoOut(
         total_sitemap=int(plan["total_sitemap"]),
         seleccionadas=len(plan["seleccionadas"]),
@@ -315,7 +329,7 @@ def preguntar(entrada: PreguntaIn, responder: Annotated[Responder, Depends(get_r
     try:
         ans = responder(entrada.pregunta, entrada.version, entrada.modo, entrada.proveedor or LLM_PROVIDER)
     except FileNotFoundError as exc:
-        raise HTTPException(503, f"La base de conocimiento no está lista: {exc}") from exc
+        raise HTTPException(503, mensaje_con_id(logger, "preguntas", exc, MSG_BASE_NO_LISTA)) from exc
     return _salida(ans)
 
 
@@ -341,7 +355,7 @@ def recomendaciones(cliente_id: str, k: Annotated[int, Query(ge=1, le=10)] = REC
     except FileNotFoundError as exc:
         raise HTTPException(503, "Genere primero los datos: uv run sb reco generar") from exc
     except KeyError as exc:
-        raise HTTPException(404, f"Cliente desconocido: {cliente_id}") from exc
+        raise HTTPException(404, MSG_NO_ENCONTRADO) from exc
     return RecomendacionesOut(cliente_id=cliente_id, k=k, recomendaciones=items)
 
 
@@ -364,9 +378,9 @@ def conversar(
             extraer_fuentes=extraer_fuentes,
         )
     except FileNotFoundError as exc:
-        raise HTTPException(503, f"Faltan datos para esta herramienta: {exc}") from exc
+        raise HTTPException(503, mensaje_con_id(logger, "chat", exc, MSG_DATOS_NO_LISTOS)) from exc
     except KeyError as exc:
-        raise HTTPException(404, str(exc.args[0]) if exc.args else "No encontrado") from exc
+        raise HTTPException(404, MSG_NO_ENCONTRADO) from exc
     return turno.a_dict()
 
 
@@ -385,9 +399,11 @@ def agente_mensaje(
             entrada.mensaje, entrada.conversacion_id, entrada.usuario_id
         )
     except ValueError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(
+            422, mensaje_con_id(logger, "agente/mensajes", exc, MSG_SOLICITUD_INVALIDA)
+        ) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(503, f"Faltan datos: {exc}") from exc
+        raise HTTPException(503, mensaje_con_id(logger, "agente/mensajes", exc, MSG_DATOS_NO_LISTOS)) from exc
     return turno.a_dict()
 
 
@@ -526,9 +542,9 @@ async def identificar_aseguradora(
     try:
         resultado = await run_in_threadpool(mercado_ctrl.identificar_documento, datos)
     except mercado_ctrl.DocumentoInvalidoError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(422, texto_publico(exc)) from exc
     except mercado_ctrl.LectorNoDisponibleError as exc:
-        raise HTTPException(503, str(exc)) from exc
+        raise HTTPException(503, texto_publico(exc)) from exc
     finally:
         del datos
     return IdentificacionOut.model_validate(resultado)
@@ -579,11 +595,11 @@ async def analizar_foto(
             vision.analizar_foto, datos, detector(), asistente, interprete, recomendar
         )
     except vision.ImagenInvalidaError as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(422, texto_publico(exc)) from exc
     except vision.VisionNoDisponibleError as exc:
-        raise HTTPException(503, str(exc)) from exc
+        raise HTTPException(503, texto_publico(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(503, f"La base de conocimiento no está lista: {exc}") from exc
+        raise HTTPException(503, mensaje_con_id(logger, "fotos", exc, MSG_BASE_NO_LISTA)) from exc
     res, plan = analisis.resultado, analisis.plan
     return FotoOut(
         tiempo_inferencia_ms=res.tiempo_ms,

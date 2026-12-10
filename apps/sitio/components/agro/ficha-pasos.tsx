@@ -240,7 +240,7 @@ export function FichaPasos() {
             ].map(([k, v]) => (
               <div key={k} className="flex flex-col gap-0.5 border-b border-border pb-2 sm:flex-row sm:gap-3">
                 <dt className="w-32 shrink-0 text-muted-foreground">{k}</dt>
-                <dd className={cn("min-w-0 break-words", (k === "Precio" || k === "Disponible") && PRECIO)}>{v}</dd>
+                <dd data-cifra={k === "Precio" || k === "Disponible" ? true : undefined} className={cn("min-w-0 break-words", (k === "Precio" || k === "Disponible") && PRECIO)}>{v}</dd>
               </div>
             ))}
           </dl>

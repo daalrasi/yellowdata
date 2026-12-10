@@ -84,21 +84,8 @@ const HERRAMIENTAS: Herramienta[] = [
     cuenta: (r) => ({ valor: r ? suma(r.porAgente, "yolo26l") : null, unidad: "fotos analizadas", ultimo: ultimoDe(r, "agente:yolo26l") }),
   },
   {
-    nombre: "Voyage",
-    tec: "voyage-multilingual-2",
-    color: PRODUCTO,
-    href: "https://dashboard.voyageai.com/",
-    ventanaMs: 20_000,
-    usa: (e) => e.agente === "conocimiento" || RAG.includes(e.herramienta ?? ""),
-    cuenta: (r) => ({
-      valor: r ? suma(r.porAgente, "conocimiento") + suma(r.porHerramienta, ...RAG) : null,
-      unidad: "consultas embebidas",
-      ultimo: ultimoDe(r, "agente:conocimiento", ...RAG.map((t) => `herramienta:${t}`)),
-    }),
-  },
-  {
     nombre: "Qdrant + BM25",
-    tec: "búsqueda híbrida",
+    tec: "BM25 en producción · vectores en desarrollo",
     color: PRODUCTO,
     href: `${REPO}/tree/develop/src/sb_asistente/model/rag`,
     ventanaMs: 20_000,

@@ -1,4 +1,4 @@
-"""Controlador de las herramientas del equipo: skills, índice y evaluación del RAG, trazas y MLflow.
+"""Controlador de las herramientas del equipo: skills, evaluación del RAG, trazas y MLflow.
 
 La CLI y la API llaman a estas funciones en lugar de importar el modelo directamente (MVC,
 AGENTS.md): así la vista queda sin lógica y cada caso de uso tiene un solo punto de entrada.
@@ -12,7 +12,6 @@ from sb_asistente.model import experimentos, skills, trazas
 
 if TYPE_CHECKING:  # el RAG y el agente cargan LangChain: se importan solo cuando se usan
     from sb_asistente.model.rag.evaluacion import ResultadoHit
-    from sb_asistente.model.rag.indice import InfoIndice
 
 RAIZ_PROYECTO: Path = skills.PROJECT_ROOT
 
@@ -33,14 +32,6 @@ def skills_del_asistente() -> list[dict[str, object]]:
 def nueva_skill(nombre: str, descripcion: str, uso: str) -> Path:
     """Crea ``.claude/skills/<nombre>/SKILL.md`` y devuelve su ruta."""
     return skills.nueva_skill(nombre, descripcion, uso)
-
-
-def indexar_rag(embeddings: str, reset: bool) -> "InfoIndice":
-    """Indexa los fragmentos de todas las aseguradoras (Bolívar + mercado) en la base vectorial."""
-    from sb_asistente.controller import mercado
-    from sb_asistente.model.rag import indice
-
-    return indice.indexar(mercado.chunks_mercado(), embeddings, reset=reset)
 
 
 def evaluar_rag(ks: list[int]) -> tuple[str, list["ResultadoHit"]]:

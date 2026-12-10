@@ -29,7 +29,7 @@ const Logo = ({ className, markClassName, wordmarkClassName, showWordmark = true
         <rect x="27.5" y="0.5" width="6" height="6" rx="1.2" transform="rotate(45 30.5 3.5)" />
       </svg>
       {showWordmark && (
-        <span className={cn("text-lg font-bold tracking-tight text-foreground", wordmarkClassName)}>
+        <span data-logotipo className={cn("text-lg font-bold tracking-tight text-foreground", wordmarkClassName)}>
           Yellow<span className="text-primary">Data</span>
         </span>
       )}
