@@ -3,6 +3,7 @@
 Cada prueba sigue Arrange / Act / Assert y solo lee archivos del repositorio (sin red ni Docker).
 """
 
+import copy
 import re
 import tomllib
 from pathlib import Path
@@ -278,3 +279,121 @@ def test_los_workflows_de_imagen_fijan_acciones_y_no_inyectan_en_run(ruta):
         assert re.search(r"@[0-9a-f]{40}$", uso), uso
     for paso in pasos:
         assert "${{" not in paso.get("run", ""), paso.get("name")
+
+
+GITLAB_CI = RAIZ.parent / ".gitlab-ci.yml"
+MOTOR_IMAGEN = RAIZ.parent / ".github" / "workflows" / "motor-imagen.yml"
+
+
+def _trivy_de_github(flujo: dict) -> tuple[str, str]:
+    """(versión, SHA256) del paso de Trivy en motor-imagen.yml."""
+    paso = next(p for p in flujo["jobs"]["motor-imagen"]["steps"] if "Trivy" in p.get("name", ""))
+    return paso["env"]["VERSION"], paso["env"]["SHA256"]
+
+
+def _problemas_del_job_motor_de_gitlab(ci: dict, flujo_github: dict) -> list[str]:
+    """Incumplimientos del escaneo de la imagen del motor en .gitlab-ci.yml (ERR-009)."""
+    problemas = []
+    motor = ci["motor"]
+    script = motor.get("script")
+    if not script:
+        return ["el job motor debe tener su propio script (no heredar el que publica sin escanear)"]
+    # El escaneo va antes del primer push y falla el job (--exit-code 1)
+    escaneos = [i for i, linea in enumerate(script) if re.search(r"trivy image\b.*--exit-code 1\b", linea)]
+    pushes = [i for i, linea in enumerate(script) if "docker push" in linea]
+    if not escaneos or not pushes or escaneos[0] > pushes[0]:
+        problemas.append("falta `trivy image ... --exit-code 1` antes del primer docker push")
+    # Versión y checksum literales, iguales a los de GitHub
+    texto = "\n".join(script)
+    version, sha256 = _trivy_de_github(flujo_github)
+    literal = re.search(r'echo "([0-9a-f]+)\s+/tmp/trivy\.tgz"', texto)
+    if not literal or not re.fullmatch(r"[0-9a-f]{64}", literal.group(1)):
+        problemas.append("el SHA256 literal de Trivy no tiene 64 hex")
+    elif literal.group(1) != sha256:
+        problemas.append("el SHA256 de Trivy no coincide con motor-imagen.yml")
+    if f"/download/v{version}/trivy_{version}_Linux-64bit.tar.gz" not in texto:
+        problemas.append("la versión de Trivy no coincide con motor-imagen.yml")
+    # Nada que se pueda apagar o cambiar con una variable de pipeline o de proyecto
+    todo = yaml.safe_dump(motor) + yaml.safe_dump(ci.get(".imagen", {}))
+    if re.search(r"ESCANEAR|TRIVY_|\bif \[", todo):
+        problemas.append("el escaneo depende de una variable o de un condicional")
+    # Imágenes del ejecutor por digest
+    imagenes = [ci[".imagen"]["image"], *ci[".imagen"]["services"]]
+    for imagen in imagenes:
+        if not re.search(r"@sha256:[0-9a-f]{64}$", imagen):
+            problemas.append(f"imagen sin digest: {imagen}")
+    return problemas
+
+
+def test_gitlab_escanea_la_imagen_del_motor_antes_de_publicarla_sin_depender_de_variables():
+    # Arrange
+    ci, flujo = _yaml(GITLAB_CI), _yaml(MOTOR_IMAGEN)
+    # Act / Assert: ERR-009 · las variables de proyecto ganan sobre las del YAML, por eso van literales
+    assert _problemas_del_job_motor_de_gitlab(ci, flujo) == []
+
+
+def _sin_escaneo(ci: dict) -> None:
+    ci["motor"]["script"] = [linea for linea in ci["motor"]["script"] if "trivy image" not in linea]
+
+
+def _escaneo_despues_del_push(ci: dict) -> None:
+    ci["motor"]["script"].sort(key=lambda linea: "trivy image" in linea)
+
+
+def _escaneo_condicionado(ci: dict) -> None:
+    ci["motor"]["variables"]["ESCANEAR_IMAGEN"] = "1"
+    ci["motor"]["script"] = [
+        linea.replace("/tmp/trivy image", 'if [ "$ESCANEAR_IMAGEN" = 1 ]; then /tmp/trivy image')
+        for linea in ci["motor"]["script"]
+    ]
+
+
+def _sha_corto(ci: dict) -> None:
+    ci["motor"]["script"] = [re.sub(r'echo "[0-9a-f]{64}', 'echo "abc123', x) for x in ci["motor"]["script"]]
+
+
+def _sha_distinto(ci: dict) -> None:
+    ci["motor"]["script"] = [
+        re.sub(r'echo "[0-9a-f]{64}', 'echo "' + "0" * 64, x) for x in ci["motor"]["script"]
+    ]
+
+
+def _version_distinta(ci: dict) -> None:
+    ci["motor"]["script"] = [
+        x.replace("v0.77.0/trivy_0.77.0", "v0.1.0/trivy_0.1.0") for x in ci["motor"]["script"]
+    ]
+
+
+def _sin_script_propio(ci: dict) -> None:
+    del ci["motor"]["script"]
+
+
+def _imagen_sin_digest(ci: dict) -> None:
+    ci[".imagen"]["image"] = "docker:28"
+
+
+def _servicio_sin_digest(ci: dict) -> None:
+    ci[".imagen"]["services"] = ["docker:28-dind"]
+
+
+@pytest.mark.parametrize(
+    "rompe",
+    [
+        _sin_escaneo,
+        _escaneo_despues_del_push,
+        _escaneo_condicionado,
+        _sha_corto,
+        _sha_distinto,
+        _version_distinta,
+        _sin_script_propio,
+        _imagen_sin_digest,
+        _servicio_sin_digest,
+    ],
+    ids=lambda f: f.__name__.strip("_"),
+)
+def test_detecta_un_escaneo_de_gitlab_debilitado(rompe):
+    # Arrange: copia del .gitlab-ci.yml real con un debilitamiento
+    ci = copy.deepcopy(_yaml(GITLAB_CI))
+    rompe(ci)
+    # Act / Assert
+    assert _problemas_del_job_motor_de_gitlab(ci, _yaml(MOTOR_IMAGEN)), rompe.__name__

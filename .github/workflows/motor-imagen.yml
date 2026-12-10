@@ -6,8 +6,8 @@ name: Imagen del motor
 # CVE nuevos en la imagen base y en los paquetes de Debian aunque el código no cambie.
 #
 # La imagen de producción la construye GitLab (.gitlab-ci.yml, job `motor`) con este mismo
-# motor/Dockerfile, sin escaneo propio. Este job es el control: un cambio llega a main solo si su
-# imagen pasó este escaneo en el PR.
+# motor/Dockerfile y la escanea otra vez con Trivy antes del push (misma versión y checksum que aquí).
+# Este job es el primer control: un cambio llega a main solo si su imagen pasó este escaneo en el PR.
 
 on:
   pull_request:
