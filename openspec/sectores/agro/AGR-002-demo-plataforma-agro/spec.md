@@ -43,3 +43,5 @@ Registro e inicio de sesión, base de datos, pagos, correos o WhatsApp reales, l
 - **AC5** · Con la pestaña de red abierta, las páginas de `/apps/agro` no hacen peticiones a dominios externos ni a `/api`.
 - **AC6** · A 375 px de ancho no hay scroll horizontal; se puede navegar todo con teclado.
 - **AC7** · `npm run lint`, `npx tsc --noEmit`, pruebas y `npm run build` en verde en la CI.
+
+> Nota: la ruta de la demo pasa de `/apps/agro` a `/sectores/agro/plataforma` según AGR-003. Los criterios de arriba no se editan.

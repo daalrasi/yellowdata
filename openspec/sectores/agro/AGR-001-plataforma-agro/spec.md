@@ -38,3 +38,5 @@ Pagos en línea dentro de la plataforma, financiación o anticipos, otros paíse
 - **AC1 (fase 0)** · `yellowdata.com.co/apps/agro` permite recorrer marketplace, ficha, simulador de compra y panel con datos sintéticos, en modo local.
 - **AC2 (fase 1)** · GestAgro.T opera con su marca: al menos 5 productores reales publican fichas aprobadas y 3 compradores envían ofertas.
 - **AC3 (fase 2)** · Un segundo operador funciona sobre el mismo código, sin ver datos del primero.
+
+> Nota: la ruta de la demo pasa de `/apps/agro` a `/sectores/agro` según AGR-003. Los criterios de arriba no se editan.

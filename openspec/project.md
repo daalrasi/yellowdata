@@ -19,6 +19,7 @@ yellowdata/
 └── openspec/
     ├── base/         lo común a todo Yellowdata (repo, hosting, DNS, demo en vivo) → BASE-NNN
     ├── seguridad/    controles de seguridad que deben cumplir todas las apps → SEC-NNN
+    ├── errores/      cada error encontrado, con su corrección y su control → ERR-NNN
     └── sectores/
         ├── seguros/  → SEG-NNN
         ├── agro/     → AGR-NNN
@@ -28,16 +29,19 @@ yellowdata/
 ## Arquitectura
 | Pieza | Dónde vive | Cuándo corre |
 |---|---|---|
-| `apps/sitio` (Next.js) | Hosting cPanel de Colombia Hosting | Siempre |
-| `motor/` (FastAPI + agentes) | Máquina temporal (Droplet) desde el Registry | Solo durante una demo |
+| `apps/sitio` (Next.js) | Hosting cPanel de Colombia Hosting (`next start`, sitio completo) | Siempre |
+| `motor/` (FastAPI + agentes) | Máquina temporal (Droplet) desde el Registry | Solo durante una demo agendada |
 | `apps/<sector>` | Por definir en la spec de cada plataforma | Siempre, cuando exista un operador |
+| Plataforma Agro (`agro.yellowdata.com.co`) | Droplet permanente (distinto del temporal del motor): imagen de `apps/sitio` compilada con `AGRO_ONLY=1` (solo sirve `/sectores/agro/**`), detrás de Caddy y de Cloudflare (Full strict, el origen solo acepta a Cloudflare); imagen desde el Registry de GitLab; despliegue manual con `deploy/agro/desplegar.sh`. Primero la demo y luego marca blanca (AGR-004) | Siempre |
 | DNS `yellowdata.com.co` | Cloudflare (dominio registrado en Colombia Hosting) | Siempre |
 | Código | GitHub (principal) → espejo en GitLab | — |
-| Imágenes `motor` y `sitio` | Container Registry de GitLab | — |
+| Imágenes `motor`, `sitio` y `agro` | Container Registry de GitLab (`agro` la publica `.github/workflows/agro-imagen.yml`) | — |
 
 ## Reglas de arquitectura
 1. **App propia por sector** solo cuando un operador real la usa con su marca y con datos de usuarios reales. Antes de eso, el sector es una demo dentro de `apps/sitio`.
 2. **Motor propio por sector** solo si necesita dependencias pesadas o una escala distinta. Si no, usa el motor común con su paquete de `sectores/<id>/`.
+> **Nota:** la regla 2 se revisará según [BASE-010](base/BASE-010-componentes-por-sector/spec.md): cada sector tendrá su propio stack y `motor/` pasará a ser el del sector seguros. Sigue vigente hasta que se complete la fase 1 de esa spec.
+
 3. **Seguridad por diseño.** Toda spec incluye una sección «Seguridad» y al menos un criterio de aceptación de seguridad con prueba automática (SEC-001). Ninguna app con usuarios reales sale a producción sin cumplir SEC-002 a SEC-012.
 
 ## Convenciones
@@ -69,6 +73,7 @@ yellowdata/
 | BASE-007 | [Modelo gratuito que redacta (opcional)](base/BASE-007-llm-gratuito/spec.md) | Pendiente | SEG-001 |
 | BASE-008 | [Formato común de paquetes por sector](base/BASE-008-paquetes-por-sector/spec.md) | Pendiente | SEG-001 |
 | BASE-009 | [Skills y agentes para construir sectores](base/BASE-009-skills-y-agentes/spec.md) | Pendiente | BASE-008, SEC-001 |
+| BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | Pendiente | BASE-008, BASE-009 |
 
 ### Seguros
 | ID | Spec | Estado | Depende de |
@@ -80,11 +85,25 @@ yellowdata/
 |---|---|---|---|
 | AGR-001 | [Plataforma Agro multi-operador (visión y fases)](sectores/agro/AGR-001-plataforma-agro/spec.md) | En curso (fase 0) | BASE-003, BASE-008 |
 | AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Lista para construir | AGR-001 |
+| AGR-003 | [Agro como sección del sector dentro del sitio](sectores/agro/AGR-003-agro-seccion-del-sector/spec.md) | Pendiente | AGR-002 |
+| AGR-004 | [Plataforma Agro en el Droplet](sectores/agro/AGR-004-agro-en-droplet/spec.md) | Pendiente | AGR-003, BASE-002, BASE-004, SEC-009 |
 
 ### Salud
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
 | SAL-001 | [Demo del sector salud](sectores/salud/SAL-001-demo-salud/spec.md) | Pendiente | BASE-008 |
+
+### Errores (cada error encontrado, con su corrección y su control; ver [errores/README.md](errores/README.md))
+| ID | Spec | Estado | Depende de |
+|---|---|---|---|
+| ERR-001 | [Next.js con vulnerabilidades conocidas (crítica)](errores/ERR-001-next-vulnerable/spec.md) | Pendiente | — |
+| ERR-002 | [Lockfile sin binarios opcionales](errores/ERR-002-lockfile-sin-binarios/spec.md) | Pendiente | — |
+| ERR-003 | [Archivos del repo de solo lectura](errores/ERR-003-archivos-solo-lectura/spec.md) | Pendiente | — |
+| ERR-004 | [Cifras truncadas en celular](errores/ERR-004-cifras-truncadas-celular/spec.md) | Pendiente (corrección hecha en AGR-002 T10) | AGR-002 |
+| ERR-005 | [Demo aislada del sitio](errores/ERR-005-demo-aislada-del-sitio/spec.md) | Pendiente | AGR-003 |
+| ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Pendiente | ERR-001 |
+| ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Pendiente | ERR-006 |
+| ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Pendiente | AGR-004 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |
@@ -105,4 +124,6 @@ yellowdata/
 ## Orden sugerido
 **Prioridad actual (decisión de Daniel):** AGR-002, la demo de la Plataforma Agro.
 
-BASE-001 (gitleaks ya listo) → SEC-001 → BASE-009 T2–T3 (skills de spec y de revisión de seguridad) → BASE-002 y BASE-003 en paralelo → SEG-001 y SEC-005/SEC-006 sobre el sitio → BASE-008 → BASE-009 → AGR-001 (fase 0) y SAL-001 → SEC-002, SEC-004, SEC-007 a SEC-012 antes de AGR-001 fase 1 → BASE-004 → BASE-005 → BASE-006 → BASE-007.
+**Primero ERR-001:** es crítica y aplica a producción. Después ERR-002 y ERR-003 (desbloquean `npm install` y la CI), AGR-003 (con ERR-005 y ERR-004) y AGR-004.
+
+BASE-001 (gitleaks ya listo) → SEC-001 → BASE-009 T2–T3 (skills de spec y de revisión de seguridad) → BASE-002 y BASE-003 en paralelo → SEG-001 y SEC-005/SEC-006 sobre el sitio → BASE-008 → BASE-009 → BASE-010 (fase 1 y 2 pronto; fase 3 la decide Daniel, después de ERR-006 y ERR-007; fase 4 cuando un segundo sector necesite RAG) → AGR-001 (fase 0) y SAL-001 → SEC-002, SEC-004, SEC-007 a SEC-012 antes de AGR-001 fase 1 → BASE-004 → BASE-005 → BASE-006 → BASE-007.

@@ -19,6 +19,7 @@ Cada sector nuevo repite el mismo trabajo: investigar el sector, crear su paquet
 - **R5** Skill **`revisar-seguridad`**: revisa un cambio contra SEC-001 a SEC-012 y entrega hallazgos con severidad y archivo.
 - **R6** **Agentes en `.claude/agents/`** con modelo por rol: `Explore` (Haiku, solo lectura; se llama así para reemplazar al integrado), `implementer` (Sonnet, construye con R2–R4 y corre pruebas) y `revisor-seguridad` (Sonnet, solo lectura, usa R5 y no ve la conversación del implementer). La sesión principal actúa como líder: cuida calidad y seguridad e interviene solo si el implementer se atasca (`CLAUDE.md`).
 - **R7** Ningún agente hace commits, push ni despliegues (AGENTS.md); todo termina en cambios listos para revisión humana.
+- **R8** Toda demo de un sector vive dentro de `/sectores/<id>` con el Navbar y el Footer del sitio; nunca en una ruta aislada. `escribir-spec` lo exige en las specs de demos y `construir-sector` genera la demo dentro de esa sección y la agrega a la prueba e2e de «Navbar presente» (ERR-005, L-005).
 
 ## Seguridad
 - Las skills nunca piden ni escriben secretos o datos personales reales.
