@@ -47,10 +47,14 @@ jobs:
           enable-cache: true
           cache-dependency-glob: motor/uv.lock
       - run: uv sync --frozen
-      # Auditoría de dependencias de producción (ERR-001, SEC-003): falla ante cualquier vulnerabilidad conocida
+      # Auditoría de dependencias de producción (ERR-001, SEC-003): falla ante cualquier vulnerabilidad conocida.
+      # --extra vision incluye torch y ultralytics, que la imagen instala (ERR-009); el extra mlflow no va a la imagen.
+      # pip-audit omite en silencio las versiones locales de PyTorch (torch==X+cpu no está en PyPI), así que se
+      # les quita el sufijo +cpu: se audita la versión base X, que es la misma que la de PyPI.
       - name: Auditar dependencias de Python
         run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt > /tmp/requisitos.txt
+          uv export --frozen --no-dev --extra vision --no-emit-project --format requirements-txt \
+            | sed -E 's/^(torch|torchvision)==([0-9.]+)\+cpu/\1==\2/' > /tmp/requisitos.txt
           uvx pip-audit@2.10.1 -r /tmp/requisitos.txt --disable-pip --no-deps
       - run: uv run ruff check .
       - run: uv run ruff format --check .

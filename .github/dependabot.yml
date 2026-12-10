@@ -24,6 +24,13 @@ updates:
       parches-y-menores:
         update-types: [minor, patch]
 
+  # Imagen base y uv del Dockerfile del motor (ERR-009)
+  - package-ecosystem: docker
+    directory: /motor
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

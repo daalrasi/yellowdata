@@ -1,0 +1,72 @@
+name: Imagen del motor
+
+# ERR-009 (SEC-003): construye la imagen del motor (sin publicarla) y la escanea con Trivy. La auditoría
+# del lock (ci.yml) no ve lo que entra por fuera del lock ni los paquetes del sistema; este job audita
+# lo que realmente se despliega. Corre cuando cambia el motor o este workflow, y cada lunes para detectar
+# CVE nuevos en la imagen base y en los paquetes de Debian aunque el código no cambie.
+#
+# La imagen de producción la construye GitLab (.gitlab-ci.yml, job `motor`) con este mismo
+# motor/Dockerfile, sin escaneo propio. Este job es el control: un cambio llega a main solo si su
+# imagen pasó este escaneo en el PR.
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "motor/**"
+      - ".github/workflows/motor-imagen.yml"
+  push:
+    branches: [main, develop]
+    paths:
+      - "motor/**"
+      - ".github/workflows/motor-imagen.yml"
+  schedule:
+    # Lunes 11:00 UTC (6 a. m. Colombia), igual que ci.yml (SEC-008)
+    - cron: "0 11 * * 1"
+
+permissions:
+  contents: read
+
+# En un PR el trabajo viejo se cancela; en las ramas largas NO.
+concurrency:
+  group: motor-imagen-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  motor-imagen:
+    name: Imagen del motor (build y Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Construir la imagen del motor (sin publicar)
+        run: docker build --pull -t motor-imagen:ci motor
+
+      # La imagen debe traer visión con PyTorch de CPU y no llevar pip (ERR-009)
+      - name: Prueba de humo de la imagen
+        run: |
+          docker run --rm --entrypoint python motor-imagen:ci \
+            -c "import torch, torchvision, ultralytics, cv2; assert not torch.cuda.is_available(); print('torch', torch.__version__)"
+          # El python del sistema (el del venv nunca trae pip): ahí vivía el pip de la imagen base
+          if docker run --rm --entrypoint /usr/local/bin/python motor-imagen:ci -m pip --version; then
+            echo "::error::la imagen no debe llevar pip"
+            exit 1
+          fi
+
+      - name: Escanear con Trivy (HIGH y CRITICAL con corrección fallan)
+        env:
+          VERSION: 0.77.0
+          # SHA256 de trivy_${VERSION}_Linux-64bit.tar.gz, tomado de trivy_${VERSION}_checksums.txt de la
+          # release. Al subir VERSION, cambia también este valor (igual que agro-imagen.yml, SEC-003 R10).
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          curl --proto '=https' -sSfL -o trivy.tgz \
+            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
+          echo "${SHA256}  trivy.tgz" | sha256sum -c -
+          tar -xzf trivy.tgz trivy
+          # --ignore-unfixed: un CVE sin parche publicado no se puede corregir; los que sí tienen parche, fallan.
+          ./trivy image --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 motor-imagen:ci

@@ -104,6 +104,7 @@ yellowdata/
 | ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Pendiente | ERR-001 |
 | ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Pendiente | ERR-006 |
 | ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Pendiente | AGR-004 |
+| ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Pendiente | ERR-001, ERR-006 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |

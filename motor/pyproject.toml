@@ -50,10 +50,25 @@ sb = "sb_asistente.view.cli:main"
 [project.optional-dependencies]
 vision = [
     "ultralytics>=8.4",
+    # torch y torchvision van como dependencias directas para que [tool.uv.sources] (índice CPU) aplique
+    "torch>=2.15",
+    "torchvision>=0.29",
 ]
 mlflow = [
     "mlflow>=3.0",
 ]
+
+# PyTorch de CPU en Linux (ERR-009): el torch de PyPI para Linux x86_64 arrastra las librerías de GPU
+# (nvidia-*, varios GB). El índice es explícito: solo torch y torchvision salen de él. En macOS
+# (desarrollo) se queda PyPI, que ya trae la variante sin CUDA.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
 
 [tool.uv.build-backend]
 module-name = "sb_asistente"  # el paquete conserva su nombre original
