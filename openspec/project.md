@@ -89,8 +89,8 @@ yellowdata/
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
 | AGR-001 | [Plataforma Agro multi-operador (visión y fases)](sectores/agro/AGR-001-plataforma-agro/spec.md) | En curso (fase 0) | BASE-003, BASE-008 |
-| AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Construida; falta la aprobación de Daniel | AGR-001 |
-| AGR-003 | [Agro como sección del sector dentro del sitio](sectores/agro/AGR-003-agro-seccion-del-sector/spec.md) | Construida; falta la aprobación de Daniel | AGR-002 |
+| AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Hecha | AGR-001 |
+| AGR-003 | [Agro como sección del sector dentro del sitio](sectores/agro/AGR-003-agro-seccion-del-sector/spec.md) | Hecha | AGR-002 |
 | AGR-004 | [Plataforma Agro en el Droplet](sectores/agro/AGR-004-agro-en-droplet/spec.md) | En curso (imagen y scripts listos; faltan Droplet, DNS y despliegue) | AGR-003, BASE-002, BASE-004, SEC-009 |
 
 ### Salud
@@ -101,16 +101,16 @@ yellowdata/
 ### Errores (cada error encontrado, con su corrección y su control; ver [errores/README.md](errores/README.md))
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| ERR-001 | [Next.js con vulnerabilidades conocidas (crítica)](errores/ERR-001-next-vulnerable/spec.md) | Corregida; falta la aprobación de Daniel | — |
-| ERR-002 | [Lockfile sin binarios opcionales](errores/ERR-002-lockfile-sin-binarios/spec.md) | Corregida; falta la aprobación de Daniel | — |
-| ERR-003 | [Archivos del repo de solo lectura](errores/ERR-003-archivos-solo-lectura/spec.md) | Corregida; falta la aprobación de Daniel | — |
-| ERR-004 | [Cifras truncadas en celular](errores/ERR-004-cifras-truncadas-celular/spec.md) | Corregida; falta la aprobación de Daniel | AGR-002 |
-| ERR-005 | [Demo aislada del sitio](errores/ERR-005-demo-aislada-del-sitio/spec.md) | Corregida; falta la aprobación de Daniel | AGR-003 |
-| ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Corregida; falta la aprobación de Daniel | ERR-001 |
-| ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Corregida; falta la aprobación de Daniel | ERR-006 |
-| ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Corregida; falta la aprobación de Daniel | AGR-004 |
-| ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Corregida; falta la aprobación de Daniel | ERR-001, ERR-006 |
-| ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | En curso | ERR-001, ERR-009 |
+| ERR-001 | [Next.js con vulnerabilidades conocidas (crítica)](errores/ERR-001-next-vulnerable/spec.md) | Hecha | — |
+| ERR-002 | [Lockfile sin binarios opcionales](errores/ERR-002-lockfile-sin-binarios/spec.md) | Hecha | — |
+| ERR-003 | [Archivos del repo de solo lectura](errores/ERR-003-archivos-solo-lectura/spec.md) | Hecha | — |
+| ERR-004 | [Cifras truncadas en celular](errores/ERR-004-cifras-truncadas-celular/spec.md) | Hecha | AGR-002 |
+| ERR-005 | [Demo aislada del sitio](errores/ERR-005-demo-aislada-del-sitio/spec.md) | Hecha | AGR-003 |
+| ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Hecha | ERR-001 |
+| ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Hecha | ERR-006 |
+| ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Hecha | AGR-004 |
+| ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Hecha | ERR-001, ERR-006 |
+| ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Corregida con riesgo aceptado hasta 2027-01-11 (falta T8: subir `orjson`) | ERR-001, ERR-009 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |

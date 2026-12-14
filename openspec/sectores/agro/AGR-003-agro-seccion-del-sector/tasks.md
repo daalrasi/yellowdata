@@ -7,4 +7,4 @@
 - [x] T5 Entrada «Sectores» en el Navbar, enlace de `service-demos-section` y metadata (R6, R7) (asistente)
 - [x] T6 Pruebas e2e: rutas nuevas, Navbar y Footer presentes, redirección, 375 px, teclado, sin peticiones externas (R8, AC1–AC6) (asistente)
 - [x] T7 Revisión con revisor-seguridad y correcciones (asistente)
-- [ ] T8 Revisión de diseño y textos, commit y push (Daniel)
+- [x] T8 Revisión de diseño y textos, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

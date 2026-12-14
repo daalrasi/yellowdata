@@ -5,4 +5,4 @@
 - [x] T3 Revisar otras pantallas con cifras y ampliar la prueba e2e si hace falta (asistente)
 - [x] T4 Demostrar que la prueba falla si vuelve el `truncate` (AC4) (asistente)
 - [x] T5 Agregar L-004 al catálogo si falta (asistente)
-- [ ] T6 Revisión y aprobación (Daniel)
+- [x] T6 Revisión y aprobación (Daniel) — aprobado por Daniel el 2026-12-14

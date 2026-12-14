@@ -7,4 +7,4 @@
 - [x] T5 Demostrar que el audit falla con una versión vulnerable (AC4) (asistente)
 - [x] T6 Agregar L-001 al catálogo si falta y enlazar con SEC-003 y SEC-008 (asistente)
 - [x] T7 Revisión con revisor-seguridad (asistente)
-- [ ] T8 Revisión, commit y push (Daniel)
+- [x] T8 Revisión, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

@@ -6,4 +6,4 @@
 - [x] T4 Documentar cómo regenerar el lock en `apps/sitio/README.md` (asistente)
 - [x] T5 Agregar L-002 al catálogo si falta (asistente)
 - [x] T6 Revisión con revisor-seguridad (asistente)
-- [ ] T7 Revisión, commit y push (Daniel)
+- [x] T7 Revisión, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

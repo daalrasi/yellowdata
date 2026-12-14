@@ -31,6 +31,12 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: path.join(__dirname),
   },
+  // `next dev` no escribe instrucciones para agentes de IA en apps/sitio/AGENTS.md: en este repo viven en el
+  // AGENTS.md de la raíz. Las actualizaciones de seguridad las vigilan `npm audit` en la CI y Dependabot.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
 };
 
 export default nextConfig;

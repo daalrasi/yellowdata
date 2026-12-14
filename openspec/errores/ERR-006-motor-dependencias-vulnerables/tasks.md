@@ -6,4 +6,4 @@
 - [x] T4 Control preventivo: prueba que falla si `chromadb` vuelve al lock o a `pyproject.toml`, con la demostración AC4 (asistente)
 - [x] T5 Lección L-006 en `~/.claude/skills/registrar-error/lecciones.md` (asistente)
 - [x] T6 Revisión con revisor-seguridad (asistente)
-- [ ] T7 Revisión, commit y push (Daniel)
+- [x] T7 Revisión, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

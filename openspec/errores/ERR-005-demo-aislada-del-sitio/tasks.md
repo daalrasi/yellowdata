@@ -5,4 +5,4 @@
 - [x] T3 Prueba e2e de Navbar presente en las rutas de demo (se escribe en AGR-003 T6) (asistente)
 - [x] T4 Demostrar que la prueba falla sin Navbar (AC4) (asistente)
 - [x] T5 Agregar L-005 al catálogo si falta (asistente)
-- [ ] T6 Revisión y aprobación (Daniel)
+- [x] T6 Revisión y aprobación (Daniel) — aprobado por Daniel el 2026-12-14

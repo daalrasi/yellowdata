@@ -5,4 +5,4 @@
 - [x] T3 Demostrar que el hook bloquea el comando real y deja pasar heredocs legítimos (AC3) (asistente)
 - [x] T4 Lección L-008 en el catálogo (asistente)
 - [x] T5 Revisión con revisor-seguridad (asistente)
-- [ ] T6 Revisión, commit y decidir si se activa el hook en `.claude/settings.json` (Daniel)
+- [x] T6 Revisión, commit y decidir si se activa el hook en `.claude/settings.json` (Daniel) — aprobado por Daniel el 2026-12-14; hook sin activar (opcional, por decidir)

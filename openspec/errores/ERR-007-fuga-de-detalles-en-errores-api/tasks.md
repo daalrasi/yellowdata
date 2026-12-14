@@ -6,4 +6,4 @@
 - [x] T4 Verificar ruff, format, pytest con cobertura ≥ 85 % y `pip-audit`, y demostrar que el control falla (AC4) (asistente)
 - [x] T5 Lección L-007 en `~/.claude/skills/registrar-error/lecciones.md` (asistente)
 - [x] T6 Revisión con revisor-seguridad (asistente)
-- [ ] T7 Revisión, commit y push (Daniel)
+- [x] T7 Revisión, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

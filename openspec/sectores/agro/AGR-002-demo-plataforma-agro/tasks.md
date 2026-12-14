@@ -10,4 +10,4 @@
 - [x] T8 Entrada desde la sección de demos y CTA (R11, R12) (asistente)
 - [x] T9 Pruebas AC2–AC4 y recorrido AC1, AC5, AC6 (asistente)
 - [x] T10 Revisión con revisor-seguridad y correcciones (asistente)
-- [ ] T11 Revisión de diseño y textos, commit y push (Daniel)
+- [x] T11 Revisión de diseño y textos, commit y push (Daniel) — aprobado por Daniel el 2026-12-14

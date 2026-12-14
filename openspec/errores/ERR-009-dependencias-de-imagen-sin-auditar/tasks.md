@@ -6,4 +6,4 @@
 - [x] T4 Prueba en `test_despliegue.py` y demostración de que los controles fallan (AC3) (asistente)
 - [x] T5 Lección L-009 en el catálogo (asistente)
 - [x] T6 Revisión con revisor-seguridad (asistente)
-- [ ] T7 Revisión, commit y push (Daniel)
+- [x] T7 Revisión, commit y push (Daniel) — aprobado por Daniel el 2026-12-14
