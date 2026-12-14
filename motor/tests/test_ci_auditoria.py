@@ -18,7 +18,7 @@ import yaml
 
 RAIZ = Path(__file__).resolve().parents[1]
 CI = RAIZ.parent / ".github" / "workflows" / "ci.yml"
-AVISOS = ("PYSEC-2026-4403", "PYSEC-2026-4404", "PYSEC-2026-4405", "PYSEC-2026-4406")
+AVISO_SINTETICO = "PYSEC-0000-0001"  # un aviso inventado: la auditoría real ya no trae ninguno
 
 pytestmark = pytest.mark.skipif(shutil.which("bash") is None, reason="la CI corre en bash")
 
@@ -53,12 +53,12 @@ def _bloque_run() -> str:
     return paso["run"]
 
 
-def _json_con_orjson(ruta: Path) -> Path:
-    avisos = [{"id": a, "fix_versions": [], "aliases": [], "description": "x"} for a in AVISOS]
+def _json_de_la_auditoria(ruta: Path, avisos_de_meteorjson: tuple[str, ...] = ()) -> Path:
+    avisos = [{"id": a, "fix_versions": [], "aliases": [], "description": "x"} for a in avisos_de_meteorjson]
     datos = {
         "dependencies": [
             {"name": "fastapi", "version": "0.165.0", "vulns": []},
-            {"name": "orjson", "version": "3.13.0", "vulns": avisos},
+            {"name": "meteorjson", "version": "3.13.0", "vulns": avisos},
         ],
         "fixes": [],
     }
@@ -68,13 +68,11 @@ def _json_con_orjson(ruta: Path) -> Path:
 
 @pytest.fixture
 def entorno(tmp_path):
-    """Carpeta de trabajo tipo `motor/` con el script real, el TOML aprobado y uv/uvx falsos."""
+    """Carpeta de trabajo tipo `motor/` con el script real, el TOML real y uv/uvx falsos."""
     trabajo = tmp_path / "motor"
     (trabajo / "scripts").mkdir(parents=True)
     shutil.copy(RAIZ / "scripts" / "auditar_dependencias.py", trabajo / "scripts")
-    toml = (RAIZ / "auditoria-excepciones.toml").read_text(encoding="utf-8")
-    aprobado = toml.replace("pendiente: Daniel Silva", "Aprobador Ficticio")
-    (trabajo / "auditoria-excepciones.toml").write_text(aprobado, encoding="utf-8")
+    shutil.copy(RAIZ / "auditoria-excepciones.toml", trabajo)
     falsos = tmp_path / "falsos"
     falsos.mkdir()
     for nombre, contenido in (("uv", UV_FALSO), ("uvx", UVX_FALSO)):
@@ -82,15 +80,17 @@ def entorno(tmp_path):
         ejecutable.write_text(contenido, encoding="utf-8")
         ejecutable.chmod(ejecutable.stat().st_mode | stat.S_IXUSR)
     requisitos = tmp_path / "export.txt"
-    requisitos.write_text("fastapi==0.165.0 \\\n    --hash=sha256:aa\norjson==3.13.0 \\\n", encoding="utf-8")
+    requisitos.write_text(
+        "fastapi==0.165.0 \\\n    --hash=sha256:aa\nmeteorjson==3.13.0 \\\n", encoding="utf-8"
+    )
     (tmp_path / "paso.sh").write_text(_bloque_run().replace("/tmp/", f"{tmp_path}/"), encoding="utf-8")
     base = {
         **os.environ,
         "PATH": f"{falsos}{os.pathsep}{os.environ['PATH']}",
         "FAKE_PYTHON": sys.executable,
         "FAKE_REQUISITOS": str(requisitos),
-        "FAKE_JSON": str(_json_con_orjson(tmp_path / "bueno.json")),
-        "FAKE_UVX_CODE": "1",
+        "FAKE_JSON": str(_json_de_la_auditoria(tmp_path / "bueno.json")),
+        "FAKE_UVX_CODE": "0",
     }
     return trabajo, tmp_path, base
 
@@ -110,12 +110,23 @@ def _correr(entorno, **cambios):
     )
 
 
-def test_todo_bien_pasa_con_el_codigo_1_de_pip_audit(entorno):
-    # Arrange / Act: pip-audit sale con 1 porque hay avisos; el script los acepta por las excepciones
+def test_todo_bien_pasa_con_el_toml_real_y_el_codigo_0_de_pip_audit(entorno):
+    # Arrange / Act: sin avisos, pip-audit sale con 0; la temporal de meteorjson está vigente y en el lock
     resultado = _correr(entorno)
     # Assert
     assert resultado.returncode == 0, resultado.stderr
-    assert "Auditoría en verde" in resultado.stdout
+    assert "Auditoría en verde" in resultado.stdout and "1 temporales vigentes" in resultado.stdout
+
+
+def test_un_aviso_de_meteorjson_falla_aunque_sea_temporal(entorno):
+    # Arrange: pip-audit sale con 1 por un aviso; la temporal no lo silencia (haría falta su [[excepcion]])
+    _, tmp_path, _ = entorno
+    con_aviso = _json_de_la_auditoria(tmp_path / "con-aviso.json", (AVISO_SINTETICO,))
+    # Act
+    resultado = _correr(entorno, FAKE_UVX_CODE="1", FAKE_JSON=str(con_aviso))
+    # Assert
+    assert resultado.returncode == 1
+    assert f"Vulnerabilidad sin excepción: {AVISO_SINTETICO} en meteorjson" in resultado.stderr
 
 
 @pytest.mark.parametrize("codigo", ["2", "3", "127"])
@@ -158,7 +169,7 @@ def test_un_paquete_del_export_ausente_del_json_falla_el_paso(entorno):
     # Arrange
     _, tmp_path, _ = entorno
     requisitos = tmp_path / "export.txt"
-    requisitos.write_text("fastapi==0.165.0 \\\norjson==3.13.0 \\\ntorch==2.15.0 \\\n", encoding="utf-8")
+    requisitos.write_text("fastapi==0.165.0 \\\nmeteorjson==3.13.0 \\\ntorch==2.15.0 \\\n", encoding="utf-8")
     # Act
     resultado = _correr(entorno)
     # Assert

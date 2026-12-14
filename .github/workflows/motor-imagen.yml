@@ -56,6 +56,17 @@ jobs:
             exit 1
           fi
 
+      # ERR-010: la API debe poder importarse DENTRO de la imagen, con el python del venv que usa la imagen
+      # (/app/.venv/bin/python, el de PATH en el Dockerfile), sin red y sin secretos (sin -e, --env-file ni
+      # volúmenes). El PR 171 de Dependabot dejó fuera `orjson` del lock y la API no arrancaba, pero la
+      # prueba de humo de arriba solo importa torch y el job quedó en verde. Importar la API alcanza para
+      # detectar una dependencia que falta o que no importa; no arranca el servidor. También falla si `orjson`
+      # está instalado en la imagen (tiene 4 avisos sin corrección; lo reemplaza `meteorjson`).
+      - name: La API se importa dentro de la imagen y orjson no está (sin red ni secretos)
+        run: |
+          docker run --rm --network none --entrypoint /app/.venv/bin/python motor-imagen:ci \
+            -c "import sb_asistente.view.api, importlib.util; assert importlib.util.find_spec('orjson') is None, 'orjson esta instalado en la imagen'; print('API importada')"
+
       - name: Escanear con Trivy (HIGH y CRITICAL con corrección fallan)
         env:
           VERSION: 0.77.0

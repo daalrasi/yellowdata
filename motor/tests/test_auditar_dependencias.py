@@ -2,15 +2,13 @@
 
 import json
 import sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import auditar_dependencias as aud  # noqa: E402
-
-from sb_asistente.proteccion_orjson import ORJSON_ULTIMA_AFECTADA  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 HOY = date(2026, 12, 14)  # fija: las pruebas no dependen del reloj
@@ -271,42 +269,33 @@ def test_argumentos_ilegibles_salen_con_2(capsys):
 # --- El archivo real del repositorio -----------------------------------------------------------
 
 
-def test_el_archivo_real_tiene_las_cuatro_excepciones_de_orjson_con_vencimiento_2027_01_11():
+def test_el_archivo_real_no_tiene_excepciones_y_tiene_la_temporal_de_meteorjson():
     # Arrange / Act
-    excepciones = aud.cargar_excepciones(RAIZ / "auditoria-excepciones.toml")
-    # Assert
-    assert sorted(e.id for e in excepciones) == sorted(AVISOS)
-    assert {e.paquete for e in excepciones} == {"orjson"}
-    assert {e.vence for e in excepciones} == {date(2027, 1, 11)}
-    assert all(e.aprobado_por for e in excepciones)  # quién aprueba lo decide Daniel, no esta prueba
-    assert len({e.motivo for e in excepciones}) == 4  # un motivo específico por aviso
-
-
-def test_la_version_exceptuada_coincide_con_la_constante_de_las_trazas():
-    # Arrange: si una cambia sin la otra, las trazas se reactivarían (o no) sin que nadie lo vea
-    excepciones = [
-        e for e in aud.cargar_excepciones(RAIZ / "auditoria-excepciones.toml") if e.paquete == "orjson"
+    ruta = RAIZ / "auditoria-excepciones.toml"
+    excepciones = aud.cargar_excepciones(ruta)
+    temporales = aud.cargar_temporales(ruta)
+    # Assert: ERR-010 T8 borró las cuatro excepciones de orjson; meteorjson vence un mes antes de su fin
+    assert excepciones == []
+    assert [(t.paquete, t.responsable, t.vence) for t in temporales] == [
+        ("meteorjson", "Daniel Silva", date(2027, 5, 1))
     ]
-    constante = ".".join(str(n) for n in ORJSON_ULTIMA_AFECTADA)
-    # Assert
-    assert excepciones
-    assert {e.version for e in excepciones} == {constante}
+    assert temporales[0].motivo
 
 
-def test_el_archivo_real_cubre_los_avisos_del_lock_actual_y_solo_falta_la_aprobacion(tmp_path, capsys):
-    # Arrange / Act: con el archivo real, en la fecha de la spec
+def test_el_archivo_real_pasa_con_la_auditoria_del_lock_actual(tmp_path, capsys):
+    # Arrange: meteorjson sin avisos (lo que ve pip-audit hoy) y el lock real como export
+    meteorjson = {"name": "meteorjson", "version": "3.13.0", "vulns": []}
+    # Act
     codigo = aud.main(
         [
-            str(_auditoria(tmp_path, [*_otras(), _orjson()])),
+            str(_auditoria(tmp_path, [*_otras(), meteorjson])),
             "--excepciones",
             str(RAIZ / "auditoria-excepciones.toml"),
         ],
         hoy=HOY,
     )
-    # Assert: pasa, o el único problema posible es la aprobación pendiente (la registra Daniel)
-    errores = [linea for linea in capsys.readouterr().err.splitlines() if linea]
-    assert codigo in (0, 1)
-    assert all("Falta la aprobación" in linea for linea in errores)
+    # Assert
+    assert codigo == 0, capsys.readouterr().err
 
 
 def test_aprobado_por_pendiente_falla_sin_distinguir_mayusculas(tmp_path, capsys):
@@ -329,7 +318,7 @@ def test_una_version_distinta_a_la_exceptuada_falla_y_dice_que_revisar(tmp_path,
     # Assert
     assert codigo == 1
     err = capsys.readouterr().err
-    assert "3.13.1" in err and "3.13.0" in err and "ORJSON_ULTIMA_AFECTADA" in err
+    assert "3.13.1" in err and "3.13.0" in err and "METEORJSON_PRIMERA_REVISADA" in err
 
 
 def test_la_excepcion_sin_version_es_invalida(tmp_path):
@@ -432,3 +421,162 @@ def test_el_archivo_de_excepciones_no_va_a_la_imagen():
     # Assert: el Dockerfile copia scripts/ entero; ni el control ni las excepciones tienen nada que hacer allí
     assert "auditoria-excepciones.toml" in ignorado
     assert "scripts/auditar_dependencias.py" in ignorado
+
+
+# --- Dependencias temporales ([[temporal]]) ------------------------------------------------------
+
+
+def _con_export(tmp_path, texto_del_export, dependencias, toml):
+    exportado = tmp_path / "export.txt"
+    exportado.write_text(texto_del_export, encoding="utf-8")
+    return aud.main(
+        [
+            str(_auditoria(tmp_path, dependencias)),
+            "--excepciones",
+            str(toml),
+            "--requisitos",
+            str(exportado),
+        ],
+        hoy=HOY,
+    )
+
+
+def _temporal(paquete="meteorjson", vence="2027-05-01", responsable="Daniel Silva", extra=""):
+    return (
+        "[[temporal]]\n"
+        f'paquete = "{paquete}"\nmotivo = "Motivo sintético."\n'
+        f'responsable = "{responsable}"\nvence = {vence}\n{extra}\n'
+    )
+
+
+def _meteorjson(avisos=()):
+    return {"name": "meteorjson", "version": "3.13.0", "vulns": [_aviso(a) for a in avisos]}
+
+
+def test_temporal_vigente_y_en_el_lock_pasa(tmp_path, capsys):
+    # Arrange / Act
+    codigo = _correr(tmp_path, [*_otras(), _meteorjson()], _toml(tmp_path, _temporal()))
+    # Assert
+    assert codigo == 0
+    assert "1 temporales vigentes" in capsys.readouterr().out
+
+
+def test_temporal_vencida_falla_y_el_dia_del_vencimiento_todavia_vale(tmp_path, capsys):
+    # Arrange
+    toml = _toml(tmp_path, _temporal(vence="2026-12-13"))
+    # Act
+    codigo = _correr(tmp_path, [_meteorjson()], toml)
+    # Assert
+    assert codigo == 1
+    assert "Dependencia temporal vencida: meteorjson" in capsys.readouterr().err
+    assert _correr(tmp_path, [_meteorjson()], _toml(tmp_path, _temporal(vence="2026-12-14"))) == 0
+
+
+def test_temporal_que_ya_no_esta_en_el_lock_falla_con_el_export(tmp_path, capsys):
+    # Arrange: el lock exportado ya no trae meteorjson
+    toml = _toml(tmp_path, _temporal())
+    # Act
+    codigo = _con_export(tmp_path, "fastapi==0.165.0 \\\n", [*_otras(), _meteorjson()], toml)
+    # Assert
+    assert codigo == 1
+    assert "Temporal que sobra: meteorjson" in capsys.readouterr().err
+
+
+def test_temporal_en_el_export_del_lock_pasa(tmp_path):
+    # Arrange / Act / Assert
+    toml = _toml(tmp_path, _temporal())
+    export = "fastapi==0.165.0 \\\nmeteorjson==3.13.0 \\\n"
+    assert _con_export(tmp_path, export, [*_otras(), _meteorjson()], toml) == 0
+
+
+def test_temporal_sin_export_se_compara_con_lo_que_audita_pip_audit(tmp_path, capsys):
+    # Arrange / Act: sin --requisitos, un paquete que pip-audit no auditó tampoco está en el lock
+    codigo = _correr(tmp_path, _otras(), _toml(tmp_path, _temporal()))
+    # Assert
+    assert codigo == 1
+    assert "Temporal que sobra: meteorjson" in capsys.readouterr().err
+
+
+def test_la_temporal_no_silencia_una_vulnerabilidad(tmp_path, capsys):
+    # Arrange: meteorjson trae un aviso y solo hay temporal, sin [[excepcion]]
+    # Act
+    codigo = _correr(tmp_path, [_meteorjson(("PYSEC-2026-4403",))], _toml(tmp_path, _temporal()))
+    # Assert
+    assert codigo == 1
+    assert "Vulnerabilidad sin excepción: PYSEC-2026-4403 en meteorjson" in capsys.readouterr().err
+
+
+def test_la_temporal_no_lleva_el_tope_de_45_dias_de_las_excepciones(tmp_path):
+    # Arrange: 2027-05-01 está a 138 días de HOY (más de 45) y aun así vale
+    # Act / Assert
+    assert _correr(tmp_path, [_meteorjson()], _toml(tmp_path, _temporal(vence="2027-05-01"))) == 0
+
+
+def test_la_temporal_a_180_dias_exactos_pasa(tmp_path):
+    # Arrange
+    vence = (HOY + timedelta(days=180)).isoformat()
+    # Act / Assert
+    assert _correr(tmp_path, [_meteorjson()], _toml(tmp_path, _temporal(vence=vence))) == 0
+
+
+def test_la_temporal_a_181_dias_falla_y_dice_el_maximo(tmp_path, capsys):
+    # Arrange
+    vence = (HOY + timedelta(days=181)).isoformat()
+    # Act
+    codigo = _correr(tmp_path, [_meteorjson()], _toml(tmp_path, _temporal(vence=vence)))
+    # Assert
+    assert codigo == 1
+    err = capsys.readouterr().err
+    assert "vencimiento demasiado lejano: meteorjson" in err and "180 días" in err
+
+
+@pytest.mark.parametrize("vence", ["2030-01-01", "2099-12-31"])
+def test_la_temporal_con_una_fecha_lejana_falla(tmp_path, vence):
+    # Arrange / Act / Assert
+    assert _correr(tmp_path, [_meteorjson()], _toml(tmp_path, _temporal(vence=vence))) == 1
+
+
+def test_temporal_y_excepcion_conviven_cada_una_con_su_regla(tmp_path):
+    # Arrange
+    toml = _toml(tmp_path, _temporal(), _excepcion("PYSEC-2026-4403"))
+    # Act / Assert
+    assert _correr(tmp_path, [_meteorjson(), _orjson(("PYSEC-2026-4403",))], toml) == 0
+
+
+@pytest.mark.parametrize(
+    "contenido",
+    [
+        _temporal().replace('paquete = "meteorjson"\n', ""),  # falta paquete
+        _temporal().replace('motivo = "Motivo sintético."\n', ""),  # falta motivo
+        _temporal().replace('responsable = "Daniel Silva"\n', ""),  # falta responsable
+        _temporal().replace("vence = 2027-05-01\n", ""),  # falta vence
+        _temporal(extra='nota = "campo desconocido"'),
+        _temporal(extra='version = "3.13.0"'),  # campo de [[excepcion]] que aquí no existe
+        _temporal() + _temporal(),  # paquete repetido
+        _temporal() + _temporal(paquete="MeteorJSON"),  # repetido tras normalizar el nombre
+        _temporal(vence='"2027-05-01"'),  # fecha como texto
+        _temporal(vence="2027-05-01T10:00:00"),  # con hora
+        _temporal(vence="20270501"),  # número, no fecha
+        _temporal().replace("Motivo sintético.", "   "),  # motivo vacío
+        _temporal(responsable="  "),  # responsable vacío
+        _temporal(paquete=""),  # paquete vacío
+        'temporal = "no es una lista de tablas"\n',
+        "[temporal]\npaquete = 'x'\n",  # tabla en vez de lista
+        _temporal() + 'otra = "clave"\n',
+    ],
+)
+def test_temporal_invalida_sale_con_2(tmp_path, contenido, capsys):
+    # Arrange
+    toml = _toml(tmp_path, contenido)
+    # Act
+    codigo = _correr(tmp_path, [_meteorjson()], toml)
+    # Assert
+    assert codigo == 2
+    assert "ERROR de formato" in capsys.readouterr().err
+
+
+def test_lo_que_valida_una_excepcion_no_se_pierde_por_las_temporales(tmp_path):
+    # Arrange: una excepción inválida junto a una temporal buena sigue siendo un error de formato
+    toml = _toml(tmp_path, _temporal(), _excepcion(extra='nota = "x"'))
+    # Act / Assert
+    assert _correr(tmp_path, [_meteorjson()], toml) == 2

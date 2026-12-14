@@ -10,13 +10,14 @@ from typing import Final
 
 from dotenv import load_dotenv
 
-from sb_asistente.proteccion_orjson import apagar_trazas_si_orjson_afectado
+from sb_asistente.proteccion_trazas import apagar_trazas_si_serializador_afectado
 
 PROJECT_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
-# ERR-010: con orjson afectado las trazas de LangSmith se apagan, aunque el .env las pida. Va justo
-# después de cargar el .env, antes de que langsmith lea el entorno (API, CLI, RPC y scripts).
-apagar_trazas_si_orjson_afectado()
+# ERR-010: con el serializador JSON afectado (orjson instalado o meteorjson sin revisar) las trazas de
+# LangSmith se apagan, aunque el .env las pida. Va justo después de cargar el .env, antes de que langsmith
+# lea el entorno (API, CLI, RPC y scripts).
+apagar_trazas_si_serializador_afectado()
 
 # --- Rutas Medallion (las tres ignoradas por git) -------------------------------------
 DATA_DIR: Final[Path] = PROJECT_ROOT / "data"

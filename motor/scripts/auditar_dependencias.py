@@ -18,7 +18,13 @@ Sale con 1 si:
   6. una excepción dice «pendiente» en ``aprobado_por``: falta la aprobación de la persona responsable;
   7. con ``--requisitos`` (el export del lock), algún paquete del export no aparece en el JSON, o el export
      no trae ningún paquete. Solo se permiten los omitidos de ``OMITIDOS_PERMITIDOS``.
+  8. una dependencia temporal (``[[temporal]]``) venció, vence a más de 180 días o ya no está en el lock
+     (con ``--requisitos``, el export; sin él, los paquetes que audita pip-audit).
 También sale con 1 si una excepción vence a más de 45 días (para que nadie ponga 2099).
+
+Una ``[[temporal]]`` (paquete, motivo, responsable, vence) es un paquete que se acepta con fecha de salida,
+por ejemplo ``meteorjson`` hasta que Trail of Bits deje de mantenerlo. Su tope es de 180 días, no de 45, y
+**nunca silencia una vulnerabilidad**: un aviso de ese paquete sigue necesitando su ``[[excepcion]]``.
 Sale con 2 si los argumentos, o los archivos de excepciones o de requisitos, no son legibles o no valen.
 """
 
@@ -34,7 +40,9 @@ from typing import Any, Final
 
 EXCEPCIONES_POR_DEFECTO: Final[Path] = Path(__file__).resolve().parents[1] / "auditoria-excepciones.toml"
 CAMPOS: Final[frozenset[str]] = frozenset({"id", "paquete", "version", "motivo", "aprobado_por", "vence"})
+CAMPOS_TEMPORAL: Final[frozenset[str]] = frozenset({"paquete", "motivo", "responsable", "vence"})
 MAXIMO_DIAS: Final[int] = 45
+MAXIMO_DIAS_TEMPORAL: Final[int] = 180
 # pip-audit descarta sin avisar los paquetes cuyo marcador de entorno no aplica a la máquina que audita
 # (la CI es Linux). Solo estos dos se permiten omitir, y solo si su línea del export trae el marcador que
 # los excluye de Linux: ninguno se instala en la imagen. Cualquier otro paquete ausente del JSON falla.
@@ -63,40 +71,66 @@ class Excepcion:
     vence: date
 
 
+@dataclass(frozen=True, slots=True)
+class Temporal:
+    """Un paquete que se acepta solo hasta una fecha (no silencia ninguna vulnerabilidad)."""
+
+    paquete: str
+    motivo: str
+    responsable: str
+    vence: date
+
+
 def normalizar(nombre: str) -> str:
     """Nombre canónico PEP 503 del paquete."""
     return re.sub(r"[-_.]+", "-", nombre).strip().lower()
 
 
-def cargar_excepciones(ruta: Path) -> list[Excepcion]:
-    """Lee y valida el TOML: todos los campos, ninguno desconocido, sin ids repetidos."""
+def _leer_toml(ruta: Path) -> dict[str, list[dict[str, Any]]]:
+    """Lee el TOML: solo ``excepcion`` y ``temporal``, cada una como lista de tablas."""
     try:
         with ruta.open("rb") as archivo:
             datos = tomllib.load(archivo)
     except (OSError, tomllib.TOMLDecodeError) as error:
         raise FormatoInvalidoError(f"No se puede leer {ruta.name}: {type(error).__name__}.") from error
-    extra = set(datos) - {"excepcion"}
+    extra = set(datos) - {"excepcion", "temporal"}
     if extra:
         raise FormatoInvalidoError(f"Claves desconocidas en {ruta.name}: {', '.join(sorted(extra))}.")
-    entradas = datos.get("excepcion", [])
-    if not isinstance(entradas, list) or not all(isinstance(e, dict) for e in entradas):
-        raise FormatoInvalidoError("«excepcion» debe ser una lista de tablas ([[excepcion]]).")
+    for tabla in ("excepcion", "temporal"):
+        entradas = datos.get(tabla, [])
+        if not isinstance(entradas, list) or not all(isinstance(e, dict) for e in entradas):
+            raise FormatoInvalidoError(f"«{tabla}» debe ser una lista de tablas ([[{tabla}]]).")
+    return {"excepcion": datos.get("excepcion", []), "temporal": datos.get("temporal", [])}
+
+
+def _validar_entrada(
+    entrada: dict[str, Any], etiqueta: str, campos: frozenset[str], textos: tuple[str, ...]
+) -> None:
+    """Todos los campos, ninguno desconocido, los textos no vacíos y ``vence`` como fecha sin comillas."""
+    faltan = campos - set(entrada)
+    sobran = set(entrada) - campos
+    if faltan or sobran:
+        raise FormatoInvalidoError(
+            f"{etiqueta}: faltan {sorted(faltan) or 'nada'}, "
+            f"campos desconocidos {sorted(sobran) or 'ninguno'}."
+        )
+    for campo in textos:
+        if not isinstance(entrada[campo], str) or not entrada[campo].strip():
+            raise FormatoInvalidoError(f"{etiqueta}: «{campo}» debe ser un texto no vacío.")
+    if (
+        type(entrada["vence"]) is not date
+    ):  # un datetime o un texto no valen: la fecha va sin comillas ni hora
+        raise FormatoInvalidoError(f"{etiqueta}: «vence» debe ser una fecha AAAA-MM-DD.")
+
+
+def cargar_excepciones(ruta: Path) -> list[Excepcion]:
+    """Lee y valida las ``[[excepcion]]``: todos los campos, ninguno desconocido, sin ids repetidos."""
     excepciones: list[Excepcion] = []
     vistos: set[str] = set()
-    for posicion, entrada in enumerate(entradas, start=1):
-        faltan = CAMPOS - set(entrada)
-        sobran = set(entrada) - CAMPOS
-        if faltan or sobran:
-            raise FormatoInvalidoError(
-                f"Excepción {posicion}: faltan {sorted(faltan) or 'nada'}, "
-                f"campos desconocidos {sorted(sobran) or 'ninguno'}."
-            )
-        for campo in ("id", "paquete", "version", "motivo", "aprobado_por"):
-            if not isinstance(entrada[campo], str) or not entrada[campo].strip():
-                raise FormatoInvalidoError(f"Excepción {posicion}: «{campo}» debe ser un texto no vacío.")
-        vence = entrada["vence"]
-        if type(vence) is not date:  # un datetime o un texto no valen: la fecha va sin comillas ni hora
-            raise FormatoInvalidoError(f"Excepción {posicion}: «vence» debe ser una fecha AAAA-MM-DD.")
+    for posicion, entrada in enumerate(_leer_toml(ruta)["excepcion"], start=1):
+        _validar_entrada(
+            entrada, f"Excepción {posicion}", CAMPOS, ("id", "paquete", "version", "motivo", "aprobado_por")
+        )
         identificador = entrada["id"].strip()
         if identificador.upper() in vistos:
             raise FormatoInvalidoError(f"Aviso repetido en las excepciones: {identificador}.")
@@ -108,10 +142,28 @@ def cargar_excepciones(ruta: Path) -> list[Excepcion]:
                 entrada["version"].strip(),
                 entrada["motivo"].strip(),
                 entrada["aprobado_por"].strip(),
-                vence,
+                entrada["vence"],
             )
         )
     return excepciones
+
+
+def cargar_temporales(ruta: Path) -> list[Temporal]:
+    """Lee y valida las ``[[temporal]]``: todos los campos, ninguno desconocido, sin paquetes repetidos."""
+    temporales: list[Temporal] = []
+    vistos: set[str] = set()
+    for posicion, entrada in enumerate(_leer_toml(ruta)["temporal"], start=1):
+        _validar_entrada(
+            entrada, f"Temporal {posicion}", CAMPOS_TEMPORAL, ("paquete", "motivo", "responsable")
+        )
+        paquete = normalizar(entrada["paquete"])
+        if paquete in vistos:
+            raise FormatoInvalidoError(f"Paquete repetido en las temporales: {paquete}.")
+        vistos.add(paquete)
+        temporales.append(
+            Temporal(paquete, entrada["motivo"].strip(), entrada["responsable"].strip(), entrada["vence"])
+        )
+    return temporales
 
 
 def _leer_auditoria(ruta: Path) -> tuple[list[dict[str, Any]], list[str]]:
@@ -191,9 +243,9 @@ def evaluar(dependencias: list[dict[str, Any]], excepciones: list[Excepcion], ho
             if str(dependencia.get("version", "")).strip() != exceptuada.version:
                 problemas.append(
                     f"{aviso['id']} afecta a {nombre} {dependencia.get('version', '?')}, pero la excepción "
-                    f"vale solo para la versión {exceptuada.version}. Revisa la excepción y, si el paquete "
-                    "sigue afectado, ORJSON_ULTIMA_AFECTADA en src/sb_asistente/proteccion_orjson.py "
-                    "(las trazas se reactivarían en silencio)."
+                    f"vale solo para la versión {exceptuada.version}. Revisa la excepción con la nueva "
+                    "(el bloqueo de las trazas no depende de ella: ver METEORJSON_PRIMERA_REVISADA en "
+                    "src/sb_asistente/proteccion_trazas.py)."
                 )
                 continue
             if aviso.get("fix_versions"):
@@ -206,6 +258,29 @@ def evaluar(dependencias: list[dict[str, Any]], excepciones: list[Excepcion], ho
         if (e.id, e.paquete) not in vistos:
             problemas.append(
                 f"Excepción que sobra: {e.id} ({e.paquete}) ya no aparece en la auditoría. Bórrala."
+            )
+    return problemas
+
+
+def evaluar_temporales(temporales: list[Temporal], paquetes: set[str], hoy: date) -> list[str]:
+    """Temporales vencidas, a más de 180 días o que ya no están en el lock (no mira vulnerabilidades)."""
+    problemas: list[str] = []
+    limite = hoy + timedelta(days=MAXIMO_DIAS_TEMPORAL)
+    for t in temporales:
+        if t.vence < hoy:
+            problemas.append(
+                f"Dependencia temporal vencida: {t.paquete} venció el {t.vence} "
+                f"(responsable: {t.responsable}). "
+                "Quítala del lock o renueva con motivo."
+            )
+        elif t.vence > limite:
+            problemas.append(
+                f"Dependencia temporal con vencimiento demasiado lejano: {t.paquete} vence el {t.vence}; "
+                f"el máximo son {MAXIMO_DIAS_TEMPORAL} días desde hoy ({limite})."
+            )
+        if t.paquete not in paquetes:
+            problemas.append(
+                f"Temporal que sobra: {t.paquete} ya no está en el lock. Bórrala de las temporales."
             )
     return problemas
 
@@ -252,6 +327,7 @@ def main(argv: list[str] | None = None, hoy: date | None = None) -> int:
     hoy = hoy or date.today()
     try:
         excepciones = cargar_excepciones(args.excepciones)
+        temporales = cargar_temporales(args.excepciones)
         requisitos = leer_requisitos(args.requisitos) if args.requisitos else None
     except FormatoInvalidoError as error:
         print(f"ERROR de formato: {error}", file=sys.stderr)
@@ -261,11 +337,18 @@ def main(argv: list[str] | None = None, hoy: date | None = None) -> int:
         problemas = evaluar(dependencias, excepciones, hoy)
         if requisitos is not None:
             problemas += verificar_cobertura(dependencias, requisitos)
+        paquetes_del_lock = (
+            set(requisitos) if requisitos is not None else {normalizar(d["name"]) for d in dependencias}
+        )
+        problemas += evaluar_temporales(temporales, paquetes_del_lock, hoy)
     if problemas:
         for problema in problemas:
             print(f"ERROR: {problema}", file=sys.stderr)
         return 1
-    print(f"Auditoría en verde: {len(dependencias)} dependencias, {len(excepciones)} excepciones vigentes.")
+    print(
+        f"Auditoría en verde: {len(dependencias)} dependencias, {len(excepciones)} excepciones vigentes, "
+        f"{len(temporales)} temporales vigentes."
+    )
     return 0
 
 

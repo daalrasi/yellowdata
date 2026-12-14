@@ -1,39 +1,18 @@
-# Riesgos aceptados de la auditoría de dependencias de Python (ERR-010, L-010).
-# Lo lee scripts/auditar_dependencias.py en la CI. Cada excepción vale solo para aviso + paquete + versión exacta,
-# vence como máximo a los 45 días y la CI falla si vence, si sobra, si el aviso ya tiene versión corregida o si
-# aprobado_por dice «pendiente». La versión debe coincidir con ORJSON_ULTIMA_AFECTADA (src/sb_asistente/proteccion_orjson.py).
-# aprobado_por lo cambia Daniel Silva (o quien lo registre por él) cuando apruebe el riesgo.
-# No va a la imagen (ver .dockerignore). Cuando salga un orjson corregido: `uv lock --upgrade-package orjson`
-# y borrar estas cuatro entradas.
+# Riesgos aceptados y dependencias temporales de la auditoría de dependencias de Python (ERR-010, L-010).
+# Lo lee scripts/auditar_dependencias.py en la CI. No va a la imagen (ver .dockerignore).
+#
+# [[excepcion]] (id, paquete, version, motivo, aprobado_por, vence): una vulnerabilidad sin corrección que se acepta
+# por escrito. Vale solo para aviso + paquete + versión exacta, vence como máximo a los 45 días y la CI falla si
+# vence, si sobra, si el aviso ya tiene versión corregida o si aprobado_por dice «pendiente». Hoy no hay ninguna:
+# la migración de orjson a meteorjson (ERR-010 T8) borró las cuatro de orjson. Una excepción de un serializador JSON
+# NO desbloquea las trazas: eso solo lo hace METEORJSON_PRIMERA_REVISADA (src/sb_asistente/proteccion_trazas.py).
+#
+# [[temporal]] (paquete, motivo, responsable, vence): un paquete que se acepta solo hasta una fecha. Vence como máximo
+# a los 180 días y NUNCA silencia una vulnerabilidad: un aviso de ese paquete sigue necesitando su [[excepcion]]. La CI
+# falla si la fecha pasa, si pasa de 180 días o si el paquete ya no está en el lock (para que la entrada se borre).
 
-[[excepcion]]
-id = "PYSEC-2026-4403"
-paquete = "orjson"
-version = "3.13.0"
-motivo = "CVE-2026-111182, loads(): dos claves con el mismo hash se confunden. Sin versión corregida. La memoria del perfil solo guarda {\"valor\": texto} con una clave fija que el usuario no controla."
-aprobado_por = "Daniel Silva (2026-12-14)"
-vence = 2027-01-11
-
-[[excepcion]]
-id = "PYSEC-2026-4404"
-paquete = "orjson"
-version = "3.13.0"
-motivo = "CVE-2026-111186, dumps(): desbordamiento de memoria con listas que mezclan textos y números. Sin versión corregida. Las trazas de LangSmith, que sí serializan listas con contenido del usuario, se apagan mientras orjson sea 3.13.0 o menor; la memoria solo guarda texto."
-aprobado_por = "Daniel Silva (2026-12-14)"
-vence = 2027-01-11
-
-[[excepcion]]
-id = "PYSEC-2026-4405"
-paquete = "orjson"
-version = "3.13.0"
-motivo = "CVE-2026-111189, loads(): lectura de memoria liberada con un memoryview ya soltado. Sin versión corregida. El motor nunca pasa un memoryview a orjson; langgraph_sdk solo se importa y no se llama."
-aprobado_por = "Daniel Silva (2026-12-14)"
-vence = 2027-01-11
-
-[[excepcion]]
-id = "PYSEC-2026-4406"
-paquete = "orjson"
-version = "3.13.0"
-motivo = "CVE-2026-120506, dumps(): desbordamiento de memoria al cerrar listas anidadas. Sin versión corregida. Las trazas de LangSmith, que sí serializan listas anidadas con contenido del usuario, se apagan mientras orjson sea 3.13.0 o menor; la memoria solo guarda texto."
-aprobado_por = "Daniel Silva (2026-12-14)"
-vence = 2027-01-11
+[[temporal]]
+paquete = "meteorjson"
+motivo = "Reemplaza a orjson, que sigue sin versión corregida de PYSEC-2026-4403 a 4406. Trail of Bits publicó meteorjson 3.13.0 con las correcciones y lo mantiene hasta el 2027-05-31; langgraph-checkpoint-sqlite, langgraph-sdk y langsmith ya dependen de él. Tiene dos avisos propios sin corrección (GHSA-qqhf-38q8-r27p y GHSA-qrww-563p-hxwh) que pip-audit no ve; por eso las trazas siguen bloqueadas hasta que una persona registre la versión revisada. Salir de meteorjson antes de esa fecha (ERR-010 T12)."
+responsable = "Daniel Silva"
+vence = 2027-05-01

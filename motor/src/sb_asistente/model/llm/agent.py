@@ -18,7 +18,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.tools import BaseTool
 
 from sb_asistente.model.llm import prompts
-from sb_asistente.proteccion_orjson import apagar_trazas_si_orjson_afectado
+from sb_asistente.proteccion_trazas import apagar_trazas_si_serializador_afectado
 
 RETRIEVED_DIR = "/retrieved"
 NO_RESULTS = "No encontré fragmentos relevantes en la base de conocimiento."
@@ -84,7 +84,7 @@ def build_agent(
     from deepagents import create_deep_agent
     from deepagents.backends import StateBackend
 
-    apagar_trazas_si_orjson_afectado()  # ERR-010
+    apagar_trazas_si_serializador_afectado()  # ERR-010
     backend = backend or StateBackend()
     return create_deep_agent(
         model=llm,

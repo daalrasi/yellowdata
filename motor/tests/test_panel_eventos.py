@@ -100,8 +100,10 @@ def test_langsmith_solo_se_avisa_con_el_tracing_activo(monkeypatch):
     # Arrange
     avisos: list = []
     monkeypatch.setattr(panel, "publicar", lambda *a, **k: avisos.append((a, k)) or True)
-    # ERR-010: con orjson afectado las trazas están apagadas; aquí se simula una versión corregida
-    monkeypatch.setattr("sb_asistente.proteccion_orjson._version_orjson", lambda: "3.14.0")
+    # ERR-010: con el serializador afectado las trazas están apagadas; aquí se simula uno corregido
+    monkeypatch.setattr("sb_asistente.proteccion_trazas._orjson_instalado", lambda: False)
+    monkeypatch.setattr("sb_asistente.proteccion_trazas._version_meteorjson", lambda: "3.14.0")
+    monkeypatch.setattr("sb_asistente.proteccion_trazas.METEORJSON_PRIMERA_REVISADA", (3, 14, 0))
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
     # Act / Assert
     assert panel.turno_trazado(812.4) is False and avisos == []

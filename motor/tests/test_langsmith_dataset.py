@@ -16,9 +16,9 @@ def test_ejemplos_tienen_inputs_outputs_y_metadata():
     assert set(primero) == {"inputs", "outputs", "metadata"} and "pregunta" in primero["inputs"]
 
 
-def test_con_orjson_afectado_se_niega_a_subir_y_no_abre_el_cliente(monkeypatch, capsys):
+def test_con_serializador_afectado_se_niega_a_subir_y_no_abre_el_cliente(monkeypatch, capsys):
     # Arrange (ERR-010): cualquier intento de crear el cliente de LangSmith rompería la prueba
-    monkeypatch.setattr(modulo, "orjson_afectado", lambda: True)
+    monkeypatch.setattr(modulo, "serializador_afectado", lambda: True)
     import langsmith
 
     def _sin_red(*args, **kwargs):
@@ -32,9 +32,9 @@ def test_con_orjson_afectado_se_niega_a_subir_y_no_abre_el_cliente(monkeypatch, 
     assert "ERR-010" in capsys.readouterr().err
 
 
-def test_dry_run_sigue_funcionando_con_orjson_afectado(monkeypatch, capsys):
+def test_dry_run_sigue_funcionando_con_serializador_afectado(monkeypatch, capsys):
     # Arrange
-    monkeypatch.setattr(modulo, "orjson_afectado", lambda: True)
+    monkeypatch.setattr(modulo, "serializador_afectado", lambda: True)
     # Act / Assert
     assert modulo.main(["--dry-run"]) == 0
     assert "ejemplos" in capsys.readouterr().out

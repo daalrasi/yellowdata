@@ -31,6 +31,10 @@ workflow:
   script:
     - IMAGEN="$CI_REGISTRY_IMAGE/$IMAGEN_NOMBRE"
     - docker build --pull -t "$IMAGEN:$CI_COMMIT_SHORT_SHA" -t "$IMAGEN:$CI_COMMIT_REF_SLUG" "$CARPETA"
+    # ERR-010: la API del motor debe poder importarse DENTRO de la imagen (y orjson no debe estar instalado), con
+    # el python del venv de la imagen, sin red ni secretos, antes de escanear y publicar. Lo mismo que hace .github/workflows/motor-imagen.yml.
+    - |
+      case "$IMAGEN_NOMBRE" in motor) docker run --rm --network none --entrypoint /app/.venv/bin/python "$IMAGEN:$CI_COMMIT_SHORT_SHA" -c "import sb_asistente.view.api, importlib.util; assert importlib.util.find_spec('orjson') is None, 'orjson esta instalado en la imagen'; print('API importada')" ;; esac
     # El checksum cubre la integridad del binario aunque busybox wget siga una redirección de GitHub.
     - wget -T 60 -q -O /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz"
     - echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz" | sha256sum -c -

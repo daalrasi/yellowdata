@@ -122,7 +122,7 @@ class PerfilStore:
 
         Raises:
             TypeError: si algún valor no es ``str``. Se revisa todo antes de escribir (ERR-010: el
-                Store serializa con ``orjson`` y solo se acepta ``{"valor": texto}``).
+                Store serializa con ``meteorjson`` y solo se acepta ``{"valor": texto}``).
 
         """
         ns = namespace(usuario_id)

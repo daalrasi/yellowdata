@@ -1,7 +1,7 @@
 """Trazas de cada turno del agente: una línea JSON por turno con la latencia de cada tool.
 
 Es el equivalente local de LangSmith (que se activa aparte con ``LANGSMITH_TRACING=true`` y que
-está bloqueado mientras ``orjson`` sea 3.13.0 o menor, ERR-010):
+está bloqueado mientras ``orjson`` esté instalado o nadie haya revisado ``meteorjson``, ERR-010):
 permite explicar qué hizo el agente sin depender de un servicio externo. Por privacidad **no**
 se guarda el texto del usuario ni la respuesta; el hilo se guarda como un hash corto.
 

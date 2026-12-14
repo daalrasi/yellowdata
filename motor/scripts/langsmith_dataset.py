@@ -13,7 +13,7 @@ from pathlib import Path
 
 from sb_asistente.config import EVAL_QUESTIONS  # carga .env (LANGSMITH_*)
 from sb_asistente.model.evaluation import load_questions
-from sb_asistente.proteccion_orjson import orjson_afectado
+from sb_asistente.proteccion_trazas import serializador_afectado
 
 NOMBRE = "sb-asistente-banco"
 
@@ -39,11 +39,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print(f"{len(datos)} ejemplos para el dataset «{NOMBRE}»")
         return 0
-    if orjson_afectado():
-        # ERR-010: create_examples serializa listas con orjson.dumps; con avisos sin corrección no se sube.
+    if serializador_afectado():
+        # ERR-010: create_examples serializa listas con el serializador JSON nativo; con avisos sin
+        # corrección (orjson instalado o meteorjson sin revisar) no se sube.
         print(
-            "No se sube el dataset: orjson 3.13.0 o menor tiene avisos sin versión corregida (ERR-010). "
-            "Usa --dry-run o espera a un orjson mayor que 3.13.0.",
+            "No se sube el dataset: el serializador JSON tiene avisos sin versión corregida "
+            "(orjson instalado o meteorjson sin revisar, ERR-010). "
+            "Usa --dry-run o espera a que se registre una versión revisada de meteorjson "
+            "(METEORJSON_PRIMERA_REVISADA en proteccion_trazas.py).",
             file=sys.stderr,
         )
         return 1
