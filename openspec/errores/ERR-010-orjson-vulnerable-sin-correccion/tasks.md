@@ -10,5 +10,5 @@
 - [x] T8 Reemplazar `orjson` por `meteorjson`: familia LangChain, lock, bloqueo de las trazas y borrado de las excepciones (asistente)
 - [x] T9 Controles: `orjson` no vuelve, la API arranca en la imagen y dependencias temporales con fecha (asistente)
 - [x] T10 Revisión con revisor-seguridad (asistente)
-- [ ] T11 Revisión, commit y push (Daniel)
+- [x] T11 Revisión, commit y push (Daniel) — `ba671d1`, CI de GitHub en verde
 - [ ] T12 Dejar `meteorjson` antes del 2027-05-01 (asistente)
