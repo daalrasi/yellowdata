@@ -64,7 +64,8 @@ cd "$(dirname "$0")"
 DESTINO_TRUSTED="${DESTINO_TRUSTED:-cloudflare-trusted.caddy}"
 DESTINO_REMOTO="${DESTINO_REMOTO:-cloudflare-remoto.caddy}"
 CA_ORIGEN="${CA_ORIGEN:-cloudflare-origin-pull-ca.pem}"  # CA de Authenticated Origin Pulls (README)
-CADDY_IMAGEN="${CADDY_IMAGEN:-caddy:2.10-alpine}"
+# Mismo digest que docker-compose.yml (ERR-011); al actualizar uno, actualiza el otro (una prueba los compara).
+CADDY_IMAGEN="${CADDY_IMAGEN:-caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d}"
 URL_V4="${URL_V4:-https://www.cloudflare.com/ips-v4}"
 URL_V6="${URL_V6:-https://www.cloudflare.com/ips-v6}"
 MIN_V4=10  # hoy hay 15 y 7 de IPv6; si bajan de estos mínimos, la descarga está incompleta

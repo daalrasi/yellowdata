@@ -67,6 +67,12 @@ jobs:
             "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
           echo "${SHA256}  trivy.tgz" | sha256sum -c -
           tar -xzf trivy.tgz trivy
+          trivy="${PWD}/trivy"
+          # ERR-011: carpeta vacía y sin variables TRIVY_*, para que ningún .trivyignore, trivy.yaml ni
+          # variable apague el escaneo (igual que agro-imagen.yml).
+          vacio="$(mktemp -d)"
+          for v in $(env | sed -n 's/^\(TRIVY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+          cd "$vacio"
           # --ignore-unfixed: un CVE sin parche publicado no se puede corregir; los que sí tienen parche, fallan.
-          ./trivy image --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+          "$trivy" image --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
             --exit-code 1 motor-imagen:ci

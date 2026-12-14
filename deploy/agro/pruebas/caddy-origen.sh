@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prueba de que Caddy rechaza lo que no viene de Cloudflare · AGR-004, SEC-009 R3.
-#   bash deploy/agro/pruebas/caddy-origen.sh        (necesita docker y openssl; baja caddy:2.10-alpine)
+#   bash deploy/agro/pruebas/caddy-origen.sh        (necesita docker y openssl; baja la imagen de Caddy fijada por digest)
 #
 # Usa el Caddyfile real con CAs y rangos SINTÉTICOS (nada de Cloudflare ni de producción) y comprueba:
 #   1. sin certificado de cliente (Authenticated Origin Pulls) no hay conexión TLS
@@ -14,7 +14,8 @@ AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CADDYFILE="$AQUI/../Caddyfile"
 PUERTO="${PUERTO_PRUEBA:-18443}"
 NOMBRE="agro-caddy-origen-prueba-$$"
-IMAGEN="${CADDY_IMAGEN:-caddy:2.10-alpine}"
+# Mismo digest que docker-compose.yml (ERR-011)
+IMAGEN="${CADDY_IMAGEN:-caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d}"
 
 command -v docker >/dev/null && command -v openssl >/dev/null || { echo "Hace falta docker y openssl: prueba omitida." >&2; exit 2; }
 docker info >/dev/null 2>&1 || { echo "El daemon de Docker no responde: prueba omitida." >&2; exit 2; }

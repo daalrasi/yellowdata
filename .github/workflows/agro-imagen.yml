@@ -18,9 +18,16 @@ name: Imagen Agro
 #     registry.gitlab.com/daalrasi/yellowdata-plataforma/agro, el mismo proyecto que recibe el espejo.
 # Sin los secretos, `publicar` avisa que no publicó (no falla).
 
+# ERR-011: también corre en el push a develop y cada semana, para que un fallo del escaneo aparezca al
+# subir el cambio y no hasta el PR a main. En develop y en el horario solo construye y escanea: `publicar`
+# exige push a main o etiqueta v* (ver su `if`).
+#
+# El push no lleva `paths:` a propósito: en GitHub Actions `paths` filtra todo el evento push, incluido
+# main, y un cambio que no toque esas rutas dejaría main sin construir. Correr siempre en push es más simple
+# y más seguro; los PR sí conservan el filtro.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ["v*"]
   pull_request:
     branches: [main, develop]
@@ -28,13 +35,21 @@ on:
       - "apps/sitio/**"
       - "deploy/agro/**"
       - ".github/workflows/agro-imagen.yml"
+  schedule:
+    # Lunes 11:30 UTC (6:30 a. m. Colombia): media hora después de ci.yml y motor-imagen.yml (11:00) para
+    # no competir por ejecutores; detecta CVE nuevos en la base y en Alpine aunque el código no cambie.
+    - cron: "30 11 * * 1"
 
 permissions:
   contents: read
 
-# En un PR el trabajo viejo se cancela; en main y en etiquetas NO (no se debe cortar una publicación).
+# En un PR el trabajo viejo se cancela; en main, develop y etiquetas NO (no se debe cortar una publicación).
+# El evento va en el grupo para que un horario o un push a develop no compita con un push a main. Ojo:
+# `cancel-in-progress: false` no cancela la corrida en curso, pero GitHub sí puede descartar una corrida
+# PENDIENTE del mismo grupo cuando entra otra; por eso `publicar` sube la imagen de ese commit y la
+# siguiente corrida de main vuelve a publicar la suya.
 concurrency:
-  group: agro-imagen-${{ github.ref }}
+  group: agro-imagen-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -49,6 +64,8 @@ jobs:
       corto: ${{ steps.etiquetas.outputs.corto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Etiquetas de la imagen
         id: etiquetas
@@ -85,6 +102,22 @@ jobs:
             exit 1
           fi
 
+      - name: Verificar que la imagen no trae npm, npx, corepack ni yarn
+        env:
+          ETIQUETA: ${{ steps.etiquetas.outputs.corto }}
+        run: |
+          # ERR-011 (AC2): se busca en el PATH y en las carpetas donde la imagen base los instala.
+          docker run --rm --entrypoint sh "${IMAGEN}:${ETIQUETA}" -c '
+            fallo=0
+            for h in npm npx corepack yarn yarnpkg; do
+              if command -v "$h" >/dev/null 2>&1; then echo "existe en el PATH: $h"; fallo=1; fi
+            done
+            for d in /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-*; do
+              if [ -e "$d" ]; then echo "existe la carpeta: $d"; fallo=1; fi
+            done
+            exit "$fallo"
+          ' || { echo "::error::la imagen final trae herramientas de compilación (npm, npx, corepack o yarn)"; exit 1; }
+
       - name: Escanear con Trivy (HIGH y CRITICAL fallan)
         env:
           VERSION: 0.77.0
@@ -93,24 +126,31 @@ jobs:
           SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
           ETIQUETA: ${{ steps.etiquetas.outputs.corto }}
         run: |
-          curl -sSfL -o trivy.tgz \
+          curl --proto '=https' -sSfL -o trivy.tgz \
             "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
           echo "${SHA256}  trivy.tgz" | sha256sum -c -
           tar -xzf trivy.tgz trivy
+          trivy="${PWD}/trivy"
+          # ERR-011: Trivy lee .trivyignore y trivy.yaml del directorio de trabajo y las variables TRIVY_*
+          # del entorno; así un archivo del PR o una variable podrían apagar el escaneo. Se corre desde una
+          # carpeta vacía y sin ninguna TRIVY_* (Docker conserva sus DOCKER_*, HOME y PATH).
+          vacio="$(mktemp -d)"
+          for v in $(env | sed -n 's/^\(TRIVY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+          cd "$vacio"
           # --ignore-unfixed: un CVE sin parche publicado no se puede corregir; los que sí tienen parche, fallan.
           # --scanners vuln,secret: además de vulnerabilidades, busca secretos dentro de la imagen (AC6).
-          ./trivy image --no-progress --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
+          "$trivy" image --no-progress --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
             --exit-code 1 "${IMAGEN}:${ETIQUETA}"
 
       - name: Guardar la imagen escaneada
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
           ETIQUETAS: ${{ steps.etiquetas.outputs.lista }}
         run: |
           # shellcheck disable=SC2086
           docker save -o imagen-agro.tar $ETIQUETAS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         with:
           name: imagen-agro
           path: imagen-agro.tar
@@ -118,8 +158,9 @@ jobs:
 
   publicar:
     name: Publicar en el Container Registry de GitLab
-    # Solo main o etiquetas v*; nunca en PR (los secretos no llegan a PR de forks).
-    if: github.event_name == 'push'
+    # Solo push a main o a una etiqueta v*; nunca en PR, en develop ni en el horario (ERR-011). Las
+    # credenciales del Registry viven solo en este job, a través del environment `registry-agro`.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: imagen
     runs-on: ubuntu-latest
     environment: registry-agro

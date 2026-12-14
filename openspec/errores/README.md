@@ -19,3 +19,4 @@ Reglas:
 | ERR-008 | [script de servidor ejecutado en local](ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Alta |
 | ERR-009 | [dependencias de la imagen del motor sin auditar](ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Alta |
 | ERR-010 | [`orjson` vulnerable y sin versión corregida](ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Alta |
+| ERR-011 | [`npm` vulnerable dentro de la imagen del sitio](ERR-011-npm-vulnerable-en-imagen-del-sitio/spec.md) | Media |

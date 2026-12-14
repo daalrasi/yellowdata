@@ -225,8 +225,36 @@ test("los filtros seguros y sitio deben incluir los archivos externos que leen s
   const sinExternos = `${base}seguros:\n${comunes}`;
   const e = errores(raiz({ ci, filtros: sinExternos }));
   assert.ok(e.some((m) => /filtro "seguros" no cubre "\.gitlab-ci\.yml"/.test(m)), e.join("\n"));
-  const conExternos = `${base}seguros:\n${comunes}  - ".gitlab-ci.yml"\n  - ".github/workflows/**"\n`;
+  assert.ok(e.some((m) => /filtro "seguros" no cubre "apps\/sitio\/Dockerfile"/.test(m)), e.join("\n"));
+  const externos = [".gitlab-ci.yml", "apps/sitio/Dockerfile", "deploy/agro/docker-compose.yml", "deploy/agro/actualizar-ips-cloudflare.sh", "deploy/agro/pruebas/caddy-origen.sh", ".github/workflows/**"];
+  const conExternos = `${base}seguros:\n${comunes}${externos.map((p) => `  - "${p}"\n`).join("")}`;
   assert.deepEqual(errores(raiz({ ci, filtros: conExternos })), []);
+});
+
+test("ERR-011: todo Dockerfile del repo debe estar cubierto por el filtro seguros (el job motor lo revisa)", () => {
+  const ci = CI.replace("      uno: ${{ steps.r.outputs.uno }}\n", "      seguros: ${{ steps.r.outputs.seguros }}\n      uno: ${{ steps.r.outputs.uno }}\n").replace(
+    "if: needs.cambios.outputs.uno == 'true'",
+    "if: needs.cambios.outputs.uno == 'true' || needs.cambios.outputs.seguros == 'true'",
+  );
+  const comunes = '  - ".github/workflows/ci.yml"\n  - ".github/filtros-sectores.yml"\n  - "pkg/**"\n';
+  const externos = [".gitlab-ci.yml", ".github/workflows/**", "apps/sitio/Dockerfile", "deploy/agro/docker-compose.yml", "deploy/agro/actualizar-ips-cloudflare.sh", "deploy/agro/pruebas/caddy-origen.sh"];
+  const filtros = `${FILTROS}seguros:\n${comunes}${externos.map((p) => `  - "${p}"\n`).join("")}`;
+  const r = raiz({ ci, filtros });
+  assert.deepEqual(errores(r), []);
+  // Un Dockerfile nuevo, con otro nombre o en otra carpeta, queda sin cubrir hasta que se agregue al filtro
+  for (const nombre of ["servicios/api/Dockerfile", "servicios/api/dockerfile.prod", "servicios/api/Dockerfile-agro", "x/api.Dockerfile", "x/Containerfile"]) {
+    const nueva = raiz({ ci, filtros });
+    fs.mkdirSync(path.dirname(path.join(nueva, nombre)), { recursive: true });
+    fs.writeFileSync(path.join(nueva, nombre), "FROM scratch\n");
+    const e = errores(nueva);
+    assert.ok(e.some((m) => m.includes(`no cubre "${nombre}"`)), `${nombre}: ${e.join("\n")}`);
+  }
+  // Los de node_modules no cuentan, y el que ya cubre un patrón no da error
+  fs.mkdirSync(path.join(r, "node_modules/x"), { recursive: true });
+  fs.writeFileSync(path.join(r, "node_modules/x/Dockerfile"), "FROM scratch\n");
+  fs.mkdirSync(path.join(r, "pkg/sub"), { recursive: true });
+  fs.writeFileSync(path.join(r, "pkg/sub/Dockerfile"), "FROM scratch\n");
+  assert.deepEqual(errores(r), []);
 });
 
 test("seguridad: cambios y secretos no pueden tener if; controles-repo solo el del cron", () => {

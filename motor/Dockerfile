@@ -5,7 +5,7 @@
 # Los datos (data/) NO van en la imagen: el contenido es de Seguros Bolívar y se monta como volumen.
 
 # ---------- Etapa 1: builder ----------
-# Imágenes base fijadas por digest del índice multi-arch (SEC-003 R9); Dependabot (docker) las actualiza.
+# Imágenes base fijadas por digest del índice multi-arch (SEC-003 R6); Dependabot (docker) las actualiza.
 # python:3.13-slim (Debian trixie) y uv 0.13.1, la misma versión de uv que la CI (setup-uv en ci.yml).
 FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS builder
 COPY --from=ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 /uv /uvx /bin/

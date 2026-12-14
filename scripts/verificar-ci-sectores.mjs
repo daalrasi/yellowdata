@@ -135,9 +135,24 @@ const needsDelJob = (bloque) => {
  * una prueba que lea un archivo externo, agrégalo aquí y al filtro. Solo se exige si el filtro existe.
  */
 export const ARCHIVOS_EXTERNOS = {
-  seguros: [".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/workflows/motor-imagen.yml", ".github/workflows/agro-imagen.yml"], // motor/tests/test_despliegue.py
+  seguros: [".gitlab-ci.yml", ".github/workflows/ci.yml", ".github/workflows/motor-imagen.yml", ".github/workflows/agro-imagen.yml", "apps/sitio/Dockerfile", "deploy/agro/docker-compose.yml", "deploy/agro/actualizar-ips-cloudflare.sh", "deploy/agro/pruebas/caddy-origen.sh"], // motor/tests/test_despliegue.py (ERR-011: Dockerfile del sitio y Caddy de agro; todo Dockerfile se revisa abajo)
   sitio: ["deploy/agro/Caddyfile"], // apps/sitio/lib/agro/solo-agro.test.ts
 };
+
+const CARPETAS_AJENAS = new Set([".git", "node_modules", ".venv", "venv", ".next", "dist", "__pycache__"]);
+const NOMBRE_DE_DOCKERFILE = /^(dockerfile([.-].*)?|.*\.dockerfile|containerfile([.-].*)?|.*\.containerfile)$/i;
+
+/** Rutas (con `/`, relativas a la raíz) de todo Dockerfile o Containerfile del repo, sin distinguir mayúsculas. */
+export function dockerfilesDelRepo(raiz, carpeta = "") {
+  const rutas = [];
+  for (const entrada of readdirSync(path.join(raiz, carpeta), { withFileTypes: true })) {
+    const relativa = carpeta ? `${carpeta}/${entrada.name}` : entrada.name;
+    if (entrada.isDirectory()) {
+      if (!CARPETAS_AJENAS.has(entrada.name)) rutas.push(...dockerfilesDelRepo(raiz, relativa));
+    } else if (NOMBRE_DE_DOCKERFILE.test(entrada.name)) rutas.push(relativa);
+  }
+  return rutas.sort();
+}
 
 /** Claves de `outputs:` del job. */
 const salidasDelJob = (bloque) => {
@@ -251,6 +266,15 @@ export function verificarCi(raiz) {
         if (!filtros.get(nombre).some((p) => cubre(p, obligatoria)))
           errores.push(`${RUTA_FILTROS}: el filtro "${nombre}" no cubre "${obligatoria}" (un cambio ahí no correría los jobs que lo usan)`);
       }
+    }
+  }
+
+  // ERR-011: motor/tests/test_despliegue.py descubre y revisa TODO Dockerfile del repo; el filtro `seguros` (el
+  // del job `motor`) debe cubrirlos, o un PR que solo toque uno nuevo no correría esa prueba.
+  if (filtros.has("seguros")) {
+    for (const dockerfile of dockerfilesDelRepo(raiz)) {
+      if (!filtros.get("seguros").some((p) => cubre(p, dockerfile)))
+        errores.push(`${RUTA_FILTROS}: el filtro "seguros" no cubre "${dockerfile}" (un Dockerfile que revisa motor/tests/test_despliegue.py: un cambio ahí no correría la prueba)`);
     }
   }
 

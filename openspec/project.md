@@ -111,6 +111,7 @@ yellowdata/
 | ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Hecha | AGR-004 |
 | ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Hecha | ERR-001, ERR-006 |
 | ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Corregida con riesgo aceptado hasta 2027-01-11 (falta T8: subir `orjson`) | ERR-001, ERR-009 |
+| ERR-011 | [`npm` vulnerable dentro de la imagen del sitio](errores/ERR-011-npm-vulnerable-en-imagen-del-sitio/spec.md) | Corregida; falta verla en verde en GitHub y GitLab | ERR-009, AGR-004 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |

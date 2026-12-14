@@ -166,5 +166,5 @@ Para hacerlo cada semana, con el usuario `deploy` (`crontab -e`): `17 6 * * 1 cd
 
 ## Pendientes conocidos
 
-- La imagen de Caddy (`caddy:2.10-alpine`) se fija por etiqueta, no por digest; fijar el digest y firmar las imágenes con cosign (SEC-003 R9) queda para cuando se abra a usuarios reales.
+- La imagen de Caddy (`caddy:2.10-alpine`) va fijada por digest en `docker-compose.yml` y en los scripts que la usan (ERR-011); Dependabot (`docker-compose`) actualiza el compose, y los scripts se cambian a mano con el mismo digest (una prueba los compara). Firmar las imágenes con cosign y publicar su SBOM (SEC-003 R9) queda para cuando se abra a usuarios reales.
 - El despliegue es manual (decisión de T1). Un workflow con `workflow_dispatch` por SSH es la siguiente mejora.

@@ -30,6 +30,10 @@ seguros:
   - "apps/sitio/data/sectores/seguros/**"
   # Archivos fuera de motor/ que leen sus pruebas (motor/tests/test_despliegue.py)
   - ".gitlab-ci.yml"
+  - "apps/sitio/Dockerfile"
+  - "deploy/agro/docker-compose.yml"
+  - "deploy/agro/actualizar-ips-cloudflare.sh"
+  - "deploy/agro/pruebas/caddy-origen.sh"
   - ".github/workflows/**"
   - ".github/workflows/ci.yml"
   - ".github/filtros-sectores.yml"
