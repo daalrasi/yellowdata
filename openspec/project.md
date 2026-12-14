@@ -111,7 +111,7 @@ yellowdata/
 | ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Hecha | AGR-004 |
 | ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Hecha | ERR-001, ERR-006 |
 | ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Corregida con riesgo aceptado hasta 2027-01-11 (falta T8: subir `orjson`) | ERR-001, ERR-009 |
-| ERR-011 | [`npm` vulnerable dentro de la imagen del sitio](errores/ERR-011-npm-vulnerable-en-imagen-del-sitio/spec.md) | Corregida; falta verla en verde en GitHub y GitLab | ERR-009, AGR-004 |
+| ERR-011 | [`npm` vulnerable dentro de la imagen del sitio](errores/ERR-011-npm-vulnerable-en-imagen-del-sitio/spec.md) | Hecha (falta confirmar el pipeline de GitLab) | ERR-009, AGR-004 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |
@@ -130,7 +130,7 @@ yellowdata/
 | SEC-012 | [Aislamiento entre operadores](seguridad/SEC-012-aislamiento-multi-operador/spec.md) | Pendiente | SEC-002 |
 
 ## Orden sugerido
-**Prioridad actual:** cerrar la primera parte: ERR-010, CI en verde, ramas protegidas, aprobaciones de Daniel y fusión de `develop` en `main`. Después, publicar: BASE-003, BASE-004 y AGR-004.
+**Primera parte cerrada el 2026-12-14** (daalrasi/yellowdata#154). **Prioridad actual:** publicar: BASE-003 (sitio), BASE-004 (DNS) y AGR-004 (agro en su Droplet).
 
 
 BASE-001 (gitleaks ya listo) → SEC-001 → BASE-009 T2–T3 (skills de spec y de revisión de seguridad) → BASE-002 y BASE-003 en paralelo → SEG-001 y SEC-005/SEC-006 sobre el sitio → BASE-008 → BASE-009 → BASE-010 (fase 1 y 2 pronto; fase 3 la decide Daniel, después de ERR-006 y ERR-007; fase 4 cuando un segundo sector necesite RAG) → AGR-001 (fase 0) y SAL-001 → SEC-002, SEC-004, SEC-007 a SEC-012 antes de AGR-001 fase 1 → BASE-004 → BASE-005 → BASE-006 → BASE-007.
