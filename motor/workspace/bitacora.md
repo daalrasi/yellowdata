@@ -1,6 +1,6 @@
 # Bitácora diaria de Yelo
 
-> Registro de trabajo día a día (ítem 3.3 de la rúbrica). Una entrada por sesión de trabajo, con
+> Registro de trabajo día a día. Una entrada por sesión de trabajo, con
 > qué se hizo y qué quedó pendiente. No se escriben secretos ni datos personales aquí.
 
 Formato de cada entrada:
@@ -20,7 +20,7 @@ Formato de cada entrada:
 ## 2026-11-23 — Gateway OpenClaw + WhatsApp vinculado + 20 tools
 
 ### Hecho
-- Registrado el anuncio 007 de Técnicas (OpenClaw como canal, 20 tools, workspace, MCP propio).
+- Definido el alcance: OpenClaw como canal, 20 tools, workspace y MCP propio.
 - Gateway de OpenClaw en el Droplet: contenedor con imagen prearmada, `bind: loopback`, token,
   `network_mode: host` y solo 3 plugins (DeepSeek + memoria + WhatsApp) para no saturar la única
   vCPU.
@@ -29,7 +29,7 @@ Formato de cada entrada:
 - **20 tools** implementadas: 8 originales + 12 en `model/herramientas.py`, cableadas al agente
   en `controller/agente.py`. `make check` en verde (2122 pruebas).
 - Workspace del agente: `SOUL.md`, `USER.md`, `MEMORY.md`, `AGENTS.md` y esta bitácora.
-- ADR-035 (OpenClaw como canal) y `CONSTITUTION.md` actualizados.
+- Registrada la decisión de usar OpenClaw como canal (ADR-035).
 
 ### Pendiente
 - MCP propio (SPEC-078): servidor FastMCP montado en `/mcp` y registrado en OpenClaw.

@@ -39,7 +39,7 @@ yellowdata/
 | `compartido/` (futuro) | Repo; solo código usado por dos o más sectores (BASE-010 R4) | — |
 | `apps/<sector>` | Por definir en la spec de cada plataforma | Siempre, cuando exista un operador |
 | Plataforma Agro (`agro.yellowdata.com.co`) | Droplet permanente (distinto del temporal del motor): imagen de `apps/sitio` compilada con `AGRO_ONLY=1` (solo sirve `/sectores/agro/**`), detrás de Caddy y de Cloudflare (Full strict, el origen solo acepta a Cloudflare); imagen desde el Registry de GitLab; despliegue manual con `deploy/agro/desplegar.sh`. Primero la demo y luego marca blanca (AGR-004) | Siempre |
-| DNS `yellowdata.com.co` | Cloudflare (dominio registrado en Colombia Hosting) | Siempre |
+| DNS `yellowdata.com.co` | Cloudflare (pendiente: BASE-004) | Siempre |
 | Código | GitHub (principal) → espejo en GitLab | — |
 | Imágenes `motor`, `sitio` y `agro` | Container Registry de GitLab (`agro` la publica `.github/workflows/agro-imagen.yml`) | — |
 
@@ -69,16 +69,16 @@ yellowdata/
 ### Base (lo común a todo Yellowdata: repo, hosting, DNS, demo en vivo)
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (faltan T8 y T9) | — |
+| BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (falta T8, de Daniel) | — |
 | BASE-002 | [Espejo a GitLab y Registry](base/BASE-002-espejo-gitlab-registry/spec.md) | Hecha | BASE-001 |
 | BASE-003 | [Sitio en cPanel (modo local)](base/BASE-003-sitio-cpanel/spec.md) | En curso | BASE-001 |
 | BASE-004 | [DNS en Cloudflare](base/BASE-004-dns-cloudflare/spec.md) | Pendiente | — |
 | BASE-005 | [Demo en vivo agendada](base/BASE-005-demo-en-vivo/spec.md) | Pendiente | BASE-002, BASE-004 |
 | BASE-006 | [Explorar la última demo grabada](base/BASE-006-ultima-demo/spec.md) | Pendiente | BASE-005 |
 | BASE-007 | [Modelo gratuito que redacta (opcional)](base/BASE-007-llm-gratuito/spec.md) | Pendiente | SEG-001 |
-| BASE-008 | [Formato común de paquetes por sector](base/BASE-008-paquetes-por-sector/spec.md) | Pendiente | SEG-001 |
-| BASE-009 | [Skills y agentes para construir sectores](base/BASE-009-skills-y-agentes/spec.md) | Pendiente | BASE-008, SEC-001 |
-| BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | Pendiente | BASE-008, BASE-009 |
+| BASE-008 | [Formato común de paquetes por sector](base/BASE-008-paquetes-por-sector/spec.md) | En curso (T1 lista) | SEG-001 |
+| BASE-009 | [Skills y agentes para construir sectores](base/BASE-009-skills-y-agentes/spec.md) | En curso | BASE-008, SEC-001 |
+| BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | En curso (fases 1 y 2 construidas; falta T7, de Daniel) | BASE-008, BASE-009 |
 
 ### Seguros
 | ID | Spec | Estado | Depende de |
@@ -89,9 +89,9 @@ yellowdata/
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
 | AGR-001 | [Plataforma Agro multi-operador (visión y fases)](sectores/agro/AGR-001-plataforma-agro/spec.md) | En curso (fase 0) | BASE-003, BASE-008 |
-| AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Lista para construir | AGR-001 |
-| AGR-003 | [Agro como sección del sector dentro del sitio](sectores/agro/AGR-003-agro-seccion-del-sector/spec.md) | Pendiente | AGR-002 |
-| AGR-004 | [Plataforma Agro en el Droplet](sectores/agro/AGR-004-agro-en-droplet/spec.md) | Pendiente | AGR-003, BASE-002, BASE-004, SEC-009 |
+| AGR-002 | [Demo de la Plataforma Agro (fase 0)](sectores/agro/AGR-002-demo-plataforma-agro/spec.md) | Construida; falta la aprobación de Daniel | AGR-001 |
+| AGR-003 | [Agro como sección del sector dentro del sitio](sectores/agro/AGR-003-agro-seccion-del-sector/spec.md) | Construida; falta la aprobación de Daniel | AGR-002 |
+| AGR-004 | [Plataforma Agro en el Droplet](sectores/agro/AGR-004-agro-en-droplet/spec.md) | En curso (imagen y scripts listos; faltan Droplet, DNS y despliegue) | AGR-003, BASE-002, BASE-004, SEC-009 |
 
 ### Salud
 | ID | Spec | Estado | Depende de |
@@ -101,22 +101,23 @@ yellowdata/
 ### Errores (cada error encontrado, con su corrección y su control; ver [errores/README.md](errores/README.md))
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
-| ERR-001 | [Next.js con vulnerabilidades conocidas (crítica)](errores/ERR-001-next-vulnerable/spec.md) | Pendiente | — |
-| ERR-002 | [Lockfile sin binarios opcionales](errores/ERR-002-lockfile-sin-binarios/spec.md) | Pendiente | — |
-| ERR-003 | [Archivos del repo de solo lectura](errores/ERR-003-archivos-solo-lectura/spec.md) | Pendiente | — |
-| ERR-004 | [Cifras truncadas en celular](errores/ERR-004-cifras-truncadas-celular/spec.md) | Pendiente (corrección hecha en AGR-002 T10) | AGR-002 |
-| ERR-005 | [Demo aislada del sitio](errores/ERR-005-demo-aislada-del-sitio/spec.md) | Pendiente | AGR-003 |
-| ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Pendiente | ERR-001 |
-| ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Pendiente | ERR-006 |
-| ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Pendiente | AGR-004 |
-| ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Pendiente | ERR-001, ERR-006 |
+| ERR-001 | [Next.js con vulnerabilidades conocidas (crítica)](errores/ERR-001-next-vulnerable/spec.md) | Corregida; falta la aprobación de Daniel | — |
+| ERR-002 | [Lockfile sin binarios opcionales](errores/ERR-002-lockfile-sin-binarios/spec.md) | Corregida; falta la aprobación de Daniel | — |
+| ERR-003 | [Archivos del repo de solo lectura](errores/ERR-003-archivos-solo-lectura/spec.md) | Corregida; falta la aprobación de Daniel | — |
+| ERR-004 | [Cifras truncadas en celular](errores/ERR-004-cifras-truncadas-celular/spec.md) | Corregida; falta la aprobación de Daniel | AGR-002 |
+| ERR-005 | [Demo aislada del sitio](errores/ERR-005-demo-aislada-del-sitio/spec.md) | Corregida; falta la aprobación de Daniel | AGR-003 |
+| ERR-006 | [Dependencias vulnerables del motor](errores/ERR-006-motor-dependencias-vulnerables/spec.md) | Corregida; falta la aprobación de Daniel | ERR-001 |
+| ERR-007 | [Fuga de detalles en errores de la API](errores/ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Corregida; falta la aprobación de Daniel | ERR-006 |
+| ERR-008 | [Script de servidor ejecutado en local](errores/ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Corregida; falta la aprobación de Daniel | AGR-004 |
+| ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Corregida; falta la aprobación de Daniel | ERR-001, ERR-006 |
+| ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | En curso | ERR-001, ERR-009 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |
 |---|---|---|---|
 | SEC-001 | [Línea base y modelo de amenazas](seguridad/SEC-001-linea-base/spec.md) | Pendiente | — |
 | SEC-002 | [Identidad, sesiones y control de acceso](seguridad/SEC-002-identidad-y-acceso/spec.md) | Pendiente | SEC-001 |
-| SEC-003 | [Secretos y cadena de suministro](seguridad/SEC-003-secretos-y-cadena-de-suministro/spec.md) | En curso (gitleaks listo) | SEC-001 |
+| SEC-003 | [Secretos y cadena de suministro](seguridad/SEC-003-secretos-y-cadena-de-suministro/spec.md) | En curso | SEC-001 |
 | SEC-004 | [Integridad de negocio y pagos](seguridad/SEC-004-integridad-de-negocio-y-pagos/spec.md) | Pendiente | SEC-002 |
 | SEC-005 | [Entradas, contenido y archivos](seguridad/SEC-005-entradas-contenido-y-archivos/spec.md) | Pendiente | SEC-001 |
 | SEC-006 | [Seguridad de chatbots y agentes](seguridad/SEC-006-seguridad-de-ia/spec.md) | Pendiente | SEC-001 |
@@ -128,8 +129,7 @@ yellowdata/
 | SEC-012 | [Aislamiento entre operadores](seguridad/SEC-012-aislamiento-multi-operador/spec.md) | Pendiente | SEC-002 |
 
 ## Orden sugerido
-**Prioridad actual (decisión de Daniel):** AGR-002, la demo de la Plataforma Agro.
+**Prioridad actual:** cerrar la primera parte: ERR-010, CI en verde, ramas protegidas, aprobaciones de Daniel y fusión de `develop` en `main`. Después, publicar: BASE-003, BASE-004 y AGR-004.
 
-**Primero ERR-001:** es crítica y aplica a producción. Después ERR-002 y ERR-003 (desbloquean `npm install` y la CI), AGR-003 (con ERR-005 y ERR-004) y AGR-004.
 
 BASE-001 (gitleaks ya listo) → SEC-001 → BASE-009 T2–T3 (skills de spec y de revisión de seguridad) → BASE-002 y BASE-003 en paralelo → SEG-001 y SEC-005/SEC-006 sobre el sitio → BASE-008 → BASE-009 → BASE-010 (fase 1 y 2 pronto; fase 3 la decide Daniel, después de ERR-006 y ERR-007; fase 4 cuando un segundo sector necesite RAG) → AGR-001 (fase 0) y SAL-001 → SEC-002, SEC-004, SEC-007 a SEC-012 antes de AGR-001 fase 1 → BASE-004 → BASE-005 → BASE-006 → BASE-007.

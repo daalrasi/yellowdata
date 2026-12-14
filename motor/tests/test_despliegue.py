@@ -263,6 +263,7 @@ def test_filelock_del_lock_tiene_los_cve_corregidos():
 WORKFLOWS_DE_IMAGEN = [
     RAIZ.parent / ".github" / "workflows" / "motor-imagen.yml",
     RAIZ.parent / ".github" / "workflows" / "agro-imagen.yml",
+    RAIZ.parent / ".github" / "workflows" / "ci.yml",  # BASE-010 fase 2: también por SHA y sin inyección
 ]
 
 
@@ -279,6 +280,51 @@ def test_los_workflows_de_imagen_fijan_acciones_y_no_inyectan_en_run(ruta):
         assert re.search(r"@[0-9a-f]{40}$", uso), uso
     for paso in pasos:
         assert "${{" not in paso.get("run", ""), paso.get("name")
+
+
+def test_ci_no_usa_pull_request_target_y_cambios_tiene_permisos_minimos():
+    # Arrange: PyYAML lee la clave `on` como True
+    flujo = _yaml(RAIZ.parent / ".github" / "workflows" / "ci.yml")
+    # Act
+    disparadores = flujo.get("on", flujo.get(True))
+    cambios = flujo["jobs"]["cambios"]
+    # Assert: BASE-010 fase 2 · pull_request_target correría código del PR con secretos y escritura
+    assert "pull_request_target" not in disparadores
+    assert "pull_request" in disparadores
+    assert cambios["permissions"] == {"contents": "read", "pull-requests": "read"}
+    assert "if" not in cambios
+    assert "if" not in flujo["jobs"]["secretos"]
+
+
+def test_la_auditoria_de_python_de_la_ci_pasa_por_el_script_de_excepciones():
+    # Arrange (ERR-010): el paso conserva el export del lock y el sed de +cpu, y decide el script
+    flujo = _yaml(RAIZ.parent / ".github" / "workflows" / "ci.yml")
+    paso = next(
+        p for p in flujo["jobs"]["motor"]["steps"] if p.get("name") == "Auditar dependencias de Python"
+    )
+    run = paso["run"]
+    # Assert: pide JSON y se lo pasa al script; solo tolera el código 1 de pip-audit
+    assert "uv export --frozen --no-dev --extra vision" in run and "+cpu" in run
+    assert "-f json -o /tmp/auditoria.json" in run
+    assert re.search(
+        r"scripts/auditar_dependencias\.py\s+/tmp/auditoria\.json\s+--requisitos\s+/tmp/requisitos\.txt", run
+    )
+    assert "set -eo pipefail" in run
+    assert '[ "$codigo" -gt 1 ]' in run and "[ ! -s /tmp/auditoria.json ]" in run
+    # Assert: nada apaga ni esconde la auditoría, y sin inyección de contexto
+    assert "--ignore-vuln" not in run and "|| true" not in run and "continue-on-error" not in paso
+    assert "${{" not in run
+    # Assert: el script y las excepciones existen donde la CI los busca (working-directory: motor)
+    assert (RAIZ / "scripts" / "auditar_dependencias.py").is_file()
+    assert (RAIZ / "auditoria-excepciones.toml").is_file()
+
+
+def test_ningun_workflow_ni_gitlab_ignora_avisos_de_pip_audit_a_mano():
+    # Arrange: los riesgos aceptados viven en auditoria-excepciones.toml, con motivo y vencimiento
+    archivos = [*(RAIZ.parent / ".github" / "workflows").glob("*.yml"), RAIZ.parent / ".gitlab-ci.yml"]
+    # Act / Assert
+    for archivo in archivos:
+        assert "--ignore-vuln" not in archivo.read_text(encoding="utf-8"), archivo.name
 
 
 GITLAB_CI = RAIZ.parent / ".gitlab-ci.yml"

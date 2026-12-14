@@ -1,12 +1,12 @@
 # AGENTS.md — Reglas de Yelo (workspace)
 
-> Reglas operativas del agente OpenClaw. Es un resumen de [`AGENTS.md`](../AGENTS.md) de la raíz,
+> Reglas operativas del agente OpenClaw. Es un resumen de [`AGENTS.md`](../../AGENTS.md) de la raíz,
 > que sigue siendo la fuente única de verdad para agentes. Si algo contradice, manda el de la raíz.
 
 ## Qué es este proyecto
 
 Asistente de conocimiento de Seguros Bolívar (información pública, personas + canales), con Q&A
-por WhatsApp (OpenClaw) y API FastAPI. Proyecto integrador UAO.
+por WhatsApp (OpenClaw) y API FastAPI. Es la demo del sector seguros de Yellowdata.
 
 ## Reglas duras
 
@@ -21,7 +21,7 @@ por WhatsApp (OpenClaw) y API FastAPI. Proyecto integrador UAO.
 
 ## Estructura
 
-`model/` (negocio) → `controller/` (casos de uso) → `view/` (FastAPI, Streamlit, CLI). Las tools
+`model/` (negocio) → `controller/` (casos de uso) → `view/` (FastAPI, CLI). Las tools
 del agente viven en `model/` y reciben sus dependencias inyectadas.
 
 ## Cómo trabajo

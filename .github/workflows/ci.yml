@@ -8,11 +8,80 @@ on:
   schedule:
     # Lunes 11:00 UTC (6 a. m. Colombia): detecta CVE nuevos aunque el lock no cambie (SEC-008)
     - cron: "0 11 * * 1"
+  workflow_dispatch:  # ejecución manual: corre todo, sin filtro por rutas
 
 permissions:
   contents: read
 
+# Filtro por rutas (BASE-010 R2, AC2): el job `cambios` decide qué sectores cambiaron y cada job corre solo
+# si le toca. Los filtros viven en .github/filtros-sectores.yml y `scripts/verificar-ci-sectores.mjs` (job
+# `controles-repo`) comprueba que cubran las rutas y el lockfile de cada sector.
+#   - pull_request: se filtra por rutas con los filtros de la RAMA BASE (paths-filter lee los archivos del PR
+#     con la API, sin historial; la API devuelve como máximo 3000 archivos, ver plan.md).
+#   - push (main y develop), schedule y workflow_dispatch: corre TODO. En push es la red de seguridad si un
+#     filtro quedara mal, y evita depender de `before` (nulo en ramas nuevas, ausente tras un force-push).
+#   - Los jobs que ya no corrían en `schedule` (e2e, scripts-agro, controles-repo) siguen sin correr: el
+#     cron solo audita dependencias y busca secretos.
+# `ci-ok` es el único check que se marca como obligatorio en la protección de rama: un job omitido por el
+# filtro queda "skipped" y no deja el PR pendiente (ver openspec/base/BASE-010-componentes-por-sector/plan.md).
+
 jobs:
+  cambios:
+    name: Cambios por sector (filtro de rutas)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read  # paths-filter lista los archivos del PR por la API
+    outputs:
+      seguros: ${{ steps.resolver.outputs.seguros }}
+      agro: ${{ steps.resolver.outputs.agro }}
+      sitio: ${{ steps.resolver.outputs.sitio }}
+      scripts: ${{ steps.resolver.outputs.scripts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # En un PR los filtros salen de la RAMA BASE, no del PR: si no, un PR podría editar
+      # .github/filtros-sectores.yml para saltarse sus propios jobs. Si la base aún no tiene el archivo
+      # (el PR que lo introduce), no hay filtro y corre todo.
+      - name: Traer los filtros de la rama base
+        id: base
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          if git show "origin/${BASE_REF}:.github/filtros-sectores.yml" > filtros-base.yml 2>/dev/null; then
+            echo "hay=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -f filtros-base.yml
+            echo "hay=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filtro
+        if: github.event_name == 'pull_request' && steps.base.outputs.hay == 'true'
+        with:
+          filters: filtros-base.yml
+      # Fuera de un PR no hay filtro: todo en "true". En un PR solo un "false" explícito de paths-filter
+      # omite el job: una salida vacía (sin archivo en la base, o un filtro que la base aún no define) corre
+      # el job. Las salidas se pasan por env, nunca dentro de `run`.
+      - name: Resolver qué corre
+        id: resolver
+        env:
+          EVENTO: ${{ github.event_name }}
+          SEGUROS: ${{ steps.filtro.outputs.seguros }}
+          AGRO: ${{ steps.filtro.outputs.agro }}
+          SITIO: ${{ steps.filtro.outputs.sitio }}
+          SCRIPTS: ${{ steps.filtro.outputs.scripts }}
+        run: |
+          valor() {
+            if [ "$EVENTO" = "pull_request" ] && [ "$1" = "false" ]; then echo false; else echo true; fi
+          }
+          {
+            echo "seguros=$(valor "$SEGUROS")"
+            echo "agro=$(valor "$AGRO")"
+            echo "sitio=$(valor "$SITIO")"
+            echo "scripts=$(valor "$SCRIPTS")"
+          } | tee -a "$GITHUB_OUTPUT"
+
   secretos:
     name: Secretos (gitleaks, todo el historial)
     runs-on: ubuntu-latest
@@ -33,8 +102,11 @@ jobs:
           tar -xzf gitleaks.tgz gitleaks
           ./gitleaks git --no-banner --redact --exit-code 1 .
 
+  # Sector seguros. Su auditoría (uv, con --extra vision) va dentro de este job, como declara sectores/seguros/sector.json.
   motor:
     name: Motor (Ruff + Pytest)
+    needs: cambios
+    if: needs.cambios.outputs.seguros == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,18 +123,36 @@ jobs:
       # --extra vision incluye torch y ultralytics, que la imagen instala (ERR-009); el extra mlflow no va a la imagen.
       # pip-audit omite en silencio las versiones locales de PyTorch (torch==X+cpu no está en PyPI), así que se
       # les quita el sufijo +cpu: se audita la versión base X, que es la misma que la de PyPI.
+      # ERR-010: pip-audit sale con 1 cuando encuentra vulnerabilidades; solo ese código se tolera, porque
+      # quien decide es scripts/auditar_dependencias.py con motor/auditoria-excepciones.toml (con motivo y
+      # vencimiento). Cualquier otro código, o un JSON ausente o vacío, falla el paso.
       - name: Auditar dependencias de Python
         run: |
+          set -eo pipefail
           uv export --frozen --no-dev --extra vision --no-emit-project --format requirements-txt \
             | sed -E 's/^(torch|torchvision)==([0-9.]+)\+cpu/\1==\2/' > /tmp/requisitos.txt
-          uvx pip-audit@2.10.1 -r /tmp/requisitos.txt --disable-pip --no-deps
+          codigo=0
+          uvx pip-audit@2.10.1 -r /tmp/requisitos.txt --disable-pip --no-deps -f json -o /tmp/auditoria.json || codigo=$?
+          if [ "$codigo" -gt 1 ]; then
+            echo "pip-audit terminó con el código $codigo (no es un hallazgo: es un fallo)." >&2
+            exit "$codigo"
+          fi
+          if [ ! -s /tmp/auditoria.json ]; then
+            echo "pip-audit no dejó resultado en /tmp/auditoria.json." >&2
+            exit 1
+          fi
+          uv run --frozen python scripts/auditar_dependencias.py /tmp/auditoria.json --requisitos /tmp/requisitos.txt
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       # Sin red ni API: fixtures locales y LLM falso (no gasta saldo de ningún proveedor)
       - run: uv run pytest --cov --cov-report=term-missing --cov-fail-under=85
 
+  # Vitrina común y sector agro. Agro vive dentro de apps/sitio y comparte su lockfile, así que su auditoría
+  # de dependencias es el `npm audit` de este job (sectores/agro/sector.json declara sitio, e2e y agro-imagen).
   sitio:
     name: Sitio (lint, tipos, pruebas y build)
+    needs: cambios
+    if: needs.cambios.outputs.sitio == 'true' || needs.cambios.outputs.agro == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -86,7 +176,9 @@ jobs:
 
   e2e:
     name: Sitio e2e (Playwright)
-    if: github.event_name != 'schedule'  # el cron solo audita dependencias
+    needs: cambios
+    # el cron solo audita dependencias; en lo demás corre si cambió el sitio o agro
+    if: github.event_name != 'schedule' && (needs.cambios.outputs.sitio == 'true' || needs.cambios.outputs.agro == 'true')
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -116,7 +208,9 @@ jobs:
 
   scripts-agro:
     name: Scripts de despliegue Agro (validaciones y Caddy)
-    if: github.event_name != 'schedule'
+    needs: cambios
+    # sin cron; corre si cambió agro (incluye su lockfile y Dockerfile) o deploy/agro
+    if: github.event_name != 'schedule' && (needs.cambios.outputs.agro == 'true' || needs.cambios.outputs.scripts == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,3 +240,41 @@ jobs:
       - run: node --test scripts/validar-sectores.test.mjs scripts/revisar-imports-sectores.test.mjs
       - run: node scripts/validar-sectores.mjs
       - run: node scripts/revisar-imports-sectores.mjs
+      # BASE-010 R2: cada sector tiene su filtro por rutas (cubre su código y su lockfile), su entrada de
+      # Dependabot, y todo job de este workflow está en `ci-ok`
+      - run: node --test scripts/verificar-ci-sectores.test.mjs
+      - run: node scripts/verificar-ci-sectores.mjs
+
+  # Único check obligatorio en la protección de rama (reemplaza a «Motor (Ruff + Pytest)» y «Sitio (lint,
+  # tipos, pruebas y build)»). Siempre corre. Exige "success" en cambios y secretos (y en controles-repo
+  # salvo en schedule); "skipped" solo se acepta en los jobs que el filtro o el cron pueden omitir
+  # (motor, sitio, e2e, scripts-agro). Cualquier otro resultado (failure, cancelled, o un skipped
+  # inesperado) lo hace fallar. Todo job nuevo debe agregarse a `needs`: scripts/verificar-ci-sectores.mjs lo exige.
+  ci-ok:
+    name: CI completa
+    if: always()
+    needs: [cambios, secretos, motor, sitio, e2e, scripts-agro, controles-repo]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Revisar resultados
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENTO: ${{ github.event_name }}
+        run: |
+          test -n "$NEEDS"
+          printf '%s' "$NEEDS" | jq -e 'type == "object" and length > 0' > /dev/null
+          fallidos=$(printf '%s' "$NEEDS" | jq -r --arg evento "$EVENTO" '
+            to_entries[]
+            | select(
+                (.value.result == "success"
+                 or (.value.result == "skipped"
+                     and ((.key | IN("motor", "sitio", "e2e", "scripts-agro"))
+                          or (.key == "controles-repo" and $evento == "schedule"))))
+                | not)
+            | "\(.key): \(.value.result)"')
+          if [ -n "$fallidos" ]; then
+            echo "Jobs que no terminaron bien:"
+            echo "$fallidos"
+            exit 1
+          fi
+          echo "Todos los jobs terminaron bien u omitidos por el filtro."

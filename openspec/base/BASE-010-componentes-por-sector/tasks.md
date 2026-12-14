@@ -7,8 +7,8 @@
 - [x] T4 Prueba automática de que un sector no importa código de otro (R3, AC3) (asistente)
 
 ## Fase 2 · CI y Dependabot por sector
-- [ ] T5 Jobs de CI con filtro por rutas y auditoría de dependencias por sector (R2, AC2) (asistente)
-- [ ] T6 Dependabot por directorio y job que verifica que cada sector tenga su job (R2, AC2) (asistente)
+- [x] T5 Jobs de CI con filtro por rutas y auditoría de dependencias por sector (R2, AC2) (asistente)
+- [x] T6 Dependabot por directorio y job que verifica que cada sector tenga su job (R2, AC2) (asistente)
 - [ ] T7 Revisar el resultado en dos PR de prueba (AC2) (responsable: Daniel)
 
 ## Fase 3 · Mover motor/ (decide Daniel)

@@ -1,0 +1,39 @@
+# Riesgos aceptados de la auditoría de dependencias de Python (ERR-010, L-010).
+# Lo lee scripts/auditar_dependencias.py en la CI. Cada excepción vale solo para aviso + paquete + versión exacta,
+# vence como máximo a los 45 días y la CI falla si vence, si sobra, si el aviso ya tiene versión corregida o si
+# aprobado_por dice «pendiente». La versión debe coincidir con ORJSON_ULTIMA_AFECTADA (src/sb_asistente/proteccion_orjson.py).
+# aprobado_por lo cambia Daniel Silva (o quien lo registre por él) cuando apruebe el riesgo.
+# No va a la imagen (ver .dockerignore). Cuando salga un orjson corregido: `uv lock --upgrade-package orjson`
+# y borrar estas cuatro entradas.
+
+[[excepcion]]
+id = "PYSEC-2026-4403"
+paquete = "orjson"
+version = "3.13.0"
+motivo = "CVE-2026-111182, loads(): dos claves con el mismo hash se confunden. Sin versión corregida. La memoria del perfil solo guarda {\"valor\": texto} con una clave fija que el usuario no controla."
+aprobado_por = "pendiente: Daniel Silva"
+vence = 2027-01-11
+
+[[excepcion]]
+id = "PYSEC-2026-4404"
+paquete = "orjson"
+version = "3.13.0"
+motivo = "CVE-2026-111186, dumps(): desbordamiento de memoria con listas que mezclan textos y números. Sin versión corregida. Las trazas de LangSmith, que sí serializan listas con contenido del usuario, se apagan mientras orjson sea 3.13.0 o menor; la memoria solo guarda texto."
+aprobado_por = "pendiente: Daniel Silva"
+vence = 2027-01-11
+
+[[excepcion]]
+id = "PYSEC-2026-4405"
+paquete = "orjson"
+version = "3.13.0"
+motivo = "CVE-2026-111189, loads(): lectura de memoria liberada con un memoryview ya soltado. Sin versión corregida. El motor nunca pasa un memoryview a orjson; langgraph_sdk solo se importa y no se llama."
+aprobado_por = "pendiente: Daniel Silva"
+vence = 2027-01-11
+
+[[excepcion]]
+id = "PYSEC-2026-4406"
+paquete = "orjson"
+version = "3.13.0"
+motivo = "CVE-2026-120506, dumps(): desbordamiento de memoria al cerrar listas anidadas. Sin versión corregida. Las trazas de LangSmith, que sí serializan listas anidadas con contenido del usuario, se apagan mientras orjson sea 3.13.0 o menor; la memoria solo guarda texto."
+aprobado_por = "pendiente: Daniel Silva"
+vence = 2027-01-11

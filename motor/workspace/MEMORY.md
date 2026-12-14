@@ -2,7 +2,7 @@
 
 > Lo que Yelo debe recordar entre sesiones. No es la bitácora de trabajo diario (esa está en
 > `bitacora.md`): aquí viven las decisiones, convenciones y estado que sobreviven al tiempo.
-> El detalle técnico vive en `docs/decisiones/` (ADR) y en **Engram**; este archivo es el índice
+> El detalle técnico vive en las specs de `openspec/`; los ADR y SPEC citados abajo son de antes de este repo. Este archivo es el índice
 > vivo.
 
 ## Identidad y alcance
@@ -15,7 +15,7 @@
 
 | Tema | Decisión | Dónde |
 |---|---|---|
-| Canal evaluado | WhatsApp por **OpenClaw** (QR), no la Cloud API de Meta | ADR-035 |
+| Canal | WhatsApp por **OpenClaw** (QR), no la Cloud API de Meta | ADR-035 |
 | Modelo en producción | DeepSeek primario + fallback | ADR-035 |
 | Estructura | MVC (`model/`, `controller/`, `view/`) | ADR-007 |
 | RAG | Híbrido BM25 + vectores (Qdrant) con citas | ADR-018 |
@@ -39,7 +39,6 @@
 
 ## Dónde busco la verdad
 
-1. `CONSTITUTION.md` — propósito, stack y reglas duras.
+1. `openspec/project.md` — propósito, arquitectura y reglas.
 2. `AGENTS.md` (raíz) — reglas para agentes.
-3. `docs/decisiones/ADR-*.md` — historial de decisiones.
-4. Engram — memoria del equipo entre sesiones.
+3. `openspec/` — specs con cada decisión y su estado.

@@ -16,6 +16,8 @@ import threading
 import time
 import urllib.request
 
+from sb_asistente.proteccion_orjson import trazas_activas
+
 TIMEOUT_S = 3.0
 _LARGO = 120  # el panel recorta cada campo a 120 caracteres; aquí se recorta antes de enviar
 
@@ -68,7 +70,10 @@ def tool_por_mcp(nombre: str) -> bool:
 
 
 def turno_trazado(ms_total: float, error: str | None = None) -> bool:
-    """Un turno del agente quedó trazado en LangSmith (solo si el tracing está activo)."""
-    if os.getenv("LANGSMITH_TRACING", "").strip().lower() not in {"1", "true"}:
+    """Un turno del agente quedó trazado en LangSmith (solo si el tracing está activo de verdad).
+
+    Con ``orjson`` afectado las trazas están apagadas (ERR-010) y el panel no las anuncia.
+    """
+    if not trazas_activas():
         return False
     return publicar("langsmith", "traza del turno", f"{ms_total:.0f} ms", ok=error is None)

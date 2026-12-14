@@ -18,3 +18,4 @@ Reglas:
 | ERR-007 | [fuga de detalles en errores de la API](ERR-007-fuga-de-detalles-en-errores-api/spec.md) | Media |
 | ERR-008 | [script de servidor ejecutado en local](ERR-008-script-de-servidor-ejecutado-en-local/spec.md) | Alta |
 | ERR-009 | [dependencias de la imagen del motor sin auditar](ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Alta |
+| ERR-010 | [`orjson` vulnerable y sin versión corregida](ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Alta |

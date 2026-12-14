@@ -14,7 +14,8 @@ Piezas (cada una cubre un tema de clase):
   lo antiguo se resume (``SummarizationMiddleware``) y lo enviado se recorta por tokens.
 - **Barandas**: límite de llamadas al modelo y a tools por turno (costo) y redacción de correos,
   tarjetas y números de documento antes de que lleguen al modelo o a la memoria.
-- **Trazas**: con ``LANGSMITH_TRACING=true`` cada turno queda en LangSmith con etiquetas.
+- **Trazas**: con ``LANGSMITH_TRACING=true`` cada turno queda en LangSmith con etiquetas, salvo que
+  ``orjson`` sea 3.13.0 o menor: entonces se apagan (ERR-010, ``proteccion_orjson``).
 """
 
 import json
@@ -54,6 +55,7 @@ from sb_asistente.model.memoria import PerfilStore, bloque_perfil
 from sb_asistente.model.rag.blindaje import formatear_pasajes
 from sb_asistente.model.rag.hibrido import CorpusVacioError, Fragmento, RecuperadorHibrido
 from sb_asistente.model.trazas import medir_tools
+from sb_asistente.proteccion_orjson import apagar_trazas_si_orjson_afectado
 
 Seccion = Literal["canales_y_servicio", "movilidad", "hogar_y_mascotas", "vida_y_ahorro", "salud", "arl"]
 Vehiculo = Literal["ninguno", "carro", "moto", "electrico"]
@@ -339,6 +341,7 @@ def construir_agente(  # noqa: ANN201
     store: BaseStore | None = None,
 ):
     """Agente compilado (LangGraph) con salida estructurada, memoria de hilo y Store de largo plazo."""
+    apagar_trazas_si_orjson_afectado()  # ERR-010: otra vez aquí por si el entorno cambió tras config
     return create_agent(
         llm,
         tools=tools,

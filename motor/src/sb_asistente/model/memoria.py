@@ -118,8 +118,17 @@ class PerfilStore:
         self.store = store
 
     def guardar(self, usuario_id: str, hechos: dict[str, str]) -> None:
-        """Guarda (o actualiza) cada hecho como un ítem del namespace."""
+        """Guarda (o actualiza) cada hecho como un ítem del namespace.
+
+        Raises:
+            TypeError: si algún valor no es ``str``. Se revisa todo antes de escribir (ERR-010: el
+                Store serializa con ``orjson`` y solo se acepta ``{"valor": texto}``).
+
+        """
         ns = namespace(usuario_id)
+        if any(not isinstance(valor, str) for valor in hechos.values()):
+            tipos = sorted({type(v).__name__ for v in hechos.values() if not isinstance(v, str)})
+            raise TypeError(f"Los hechos del perfil deben ser texto (str); recibido: {', '.join(tipos)}.")
         for clave, valor in hechos.items():
             self.store.put(ns, clave, {"valor": valor})
 
