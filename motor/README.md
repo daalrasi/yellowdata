@@ -15,3 +15,5 @@ make api                # API en http://127.0.0.1:8000/docs
 ```
 
 Los datos (`data/`) no se versionan: se generan con `make data` (scraping) o se montan como volumen.
+
+<!-- Prueba de CI por sector (BASE-010 T7). No fusionar. -->
