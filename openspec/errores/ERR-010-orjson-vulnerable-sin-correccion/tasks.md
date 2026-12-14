@@ -6,5 +6,5 @@
 - [x] T4 Conectar el control en la CI y demostrar que falla (AC3, AC4) (asistente)
 - [x] T5 Lección L-010 en el catálogo (asistente)
 - [x] T6 Revisión con revisor-seguridad (asistente)
-- [~] T7 Aceptar el riesgo hasta el 2027-01-11 (aceptado por Daniel el 2026-12-14), revisión, commit y push (Daniel)
+- [x] T7 Aceptar el riesgo hasta el 2027-01-11 (aceptado por Daniel el 2026-12-14), revisión, commit y push (Daniel)
 - [ ] T8 Subir `orjson` y borrar la excepción cuando salga la versión corregida (asistente)

@@ -78,7 +78,7 @@ yellowdata/
 | BASE-007 | [Modelo gratuito que redacta (opcional)](base/BASE-007-llm-gratuito/spec.md) | Pendiente | SEG-001 |
 | BASE-008 | [Formato común de paquetes por sector](base/BASE-008-paquetes-por-sector/spec.md) | En curso (T1 lista) | SEG-001 |
 | BASE-009 | [Skills y agentes para construir sectores](base/BASE-009-skills-y-agentes/spec.md) | En curso | BASE-008, SEC-001 |
-| BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | En curso (fases 1 y 2 construidas; falta T7, de Daniel) | BASE-008, BASE-009 |
+| BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | En curso (fases 1 y 2 hechas; fase 3 por decidir) | BASE-008, BASE-009 |
 
 ### Seguros
 | ID | Spec | Estado | Depende de |

@@ -9,7 +9,7 @@
 ## Fase 2 · CI y Dependabot por sector
 - [x] T5 Jobs de CI con filtro por rutas y auditoría de dependencias por sector (R2, AC2) (asistente)
 - [x] T6 Dependabot por directorio y job que verifica que cada sector tenga su job (R2, AC2) (asistente)
-- [ ] T7 Revisar el resultado en dos PR de prueba (AC2) (responsable: Daniel)
+- [x] T7 Revisar el resultado en dos PR de prueba (AC2) (responsable: Daniel) — daalrasi/yellowdata#143 (agro) y #144 (motor), 2026-12-14
 
 ## Fase 3 · Mover motor/ (decide Daniel)
 - [ ] T8 Decidir si se hace la fase 3 y si cambia el nombre de la imagen en el Registry (responsable: Daniel)
