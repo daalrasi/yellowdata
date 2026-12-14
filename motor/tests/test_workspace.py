@@ -21,4 +21,4 @@ def test_workspace_define_identidad_y_fuentes():
     memoria = (WORKSPACE / "MEMORY.md").read_text(encoding="utf-8")
     # Act / Assert
     assert "Seguros Bolívar" in soul
-    assert "CONSTITUTION.md" in memoria
+    assert "openspec/project.md" in memoria

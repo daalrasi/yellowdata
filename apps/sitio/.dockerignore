@@ -5,3 +5,12 @@ node_modules
 .data
 *.tgz
 tsconfig.tsbuildinfo
+# Pruebas y artefactos: no hacen falta en la imagen
+e2e
+e2e-agro
+playwright-report
+test-results
+coverage
+cpanel
+Dockerfile
+.dockerignore

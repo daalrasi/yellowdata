@@ -1,0 +1,64 @@
+# Actualizaciones semanales de dependencias (ERR-001, SEC-003).
+# Dependabot no recibe secretos; solo abre PRs que pasan por la CI.
+# Las actualizaciones semanales van a develop. Las de seguridad llegan siempre a la rama por defecto (main):
+# GitHub no permite cambiarlas; después de fusionar una, hay que llevar main a develop.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /apps/sitio
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    groups:
+      parches-y-menores:
+        update-types: [minor, patch]
+
+  - package-ecosystem: uv
+    directory: /motor
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 5
+    groups:
+      parches-y-menores:
+        update-types: [minor, patch]
+
+  # Imagen base y uv del Dockerfile del motor (ERR-009)
+  - package-ecosystem: docker
+    directory: /motor
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
+  # Imagen base del Dockerfile del sitio: de ahí sale la imagen de agro (AGR-004, BASE-010 R2)
+  - package-ecosystem: docker
+    directory: /apps/sitio
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
+  # Imagen de Caddy del compose de agro, fijada por digest (ERR-011). Los compose de motor/deploy quedan
+  # para BASE-005.
+  - package-ecosystem: docker-compose
+    directory: /deploy/agro
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      acciones:
+        patterns: ["*"]

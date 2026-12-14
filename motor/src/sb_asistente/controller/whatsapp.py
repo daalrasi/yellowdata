@@ -17,6 +17,7 @@ from collections.abc import Callable
 
 from sb_asistente import config
 from sb_asistente.controller.agente import AgenteAsistente
+from sb_asistente.controller.fallos import texto_publico
 from sb_asistente.model import whatsapp
 from sb_asistente.model.acceso import AccesoDenegadoError, CodigosAcceso
 
@@ -93,7 +94,7 @@ def _respuesta(m: whatsapp.Entrante, canal: str, agente: Callable[[], AgenteAsis
         try:
             c = _codigos().vincular(canal, codigo)
         except AccesoDenegadoError as exc:
-            return _sin_acceso(canal, str(exc))  # probar códigos inventados no gasta respuestas
+            return _sin_acceso(canal, texto_publico(exc))  # probar códigos inventados no gasta respuestas
         activado = f"Código activado: tienes {c.restantes} mensajes con IA hasta el {_hora(c)}."
         # «YELO-… ¿qué cubre el SOAT?»: se activa y se responde la pregunta en el mismo mensaje.
         texto = whatsapp.sin_codigo(texto)
@@ -107,7 +108,12 @@ def _respuesta(m: whatsapp.Entrante, canal: str, agente: Callable[[], AgenteAsis
         try:
             _codigos().consumir_canal(canal)  # gasta el mensaje ANTES de llamar al LLM
         except AccesoDenegadoError as exc:
-            return _sin_acceso(canal, PIDE_CODIGO if "aún no tiene" in str(exc) else f"{exc} {PIDE_CODIGO}")
+            return _sin_acceso(
+                canal,
+                PIDE_CODIGO
+                if "aún no tiene" in texto_publico(exc)
+                else f"{texto_publico(exc)} {PIDE_CODIGO}",
+            )
     turno = agente().responder(texto, canal, canal)
     respuesta = whatsapp.para_whatsapp(turno.salida.respuesta, turno.salida.fuentes)
     return f"{activado}\n\n{respuesta}" if activado else respuesta

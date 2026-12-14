@@ -102,7 +102,7 @@ def interprete_por_defecto(proveedor: str) -> InterpreteEscena:
     if proveedor not in VISION_PROVIDERS:
         raise VisionNoDisponibleError(
             f"Entender la foto requiere un modelo con visión ({', '.join(VISION_PROVIDERS)}); "
-            f"«{proveedor}» solo procesa texto."
+            "el proveedor elegido solo procesa texto."
         )
     return InterpreteEscena(build_llm(proveedor))
 

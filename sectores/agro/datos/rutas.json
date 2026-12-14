@@ -1,0 +1,112 @@
+[
+  {
+    "id": "rut-01",
+    "origen": {
+      "municipio": "Ventaquemada",
+      "departamento": "Boyacá"
+    },
+    "destino": "Bogotá",
+    "costoKg": 220,
+    "capacidadKg": 16000,
+    "activa": true
+  },
+  {
+    "id": "rut-02",
+    "origen": {
+      "municipio": "Ipiales",
+      "departamento": "Nariño"
+    },
+    "destino": "Medellín",
+    "costoKg": 770,
+    "capacidadKg": 4500,
+    "activa": true
+  },
+  {
+    "id": "rut-03",
+    "origen": {
+      "municipio": "Chaparral",
+      "departamento": "Tolima"
+    },
+    "destino": "Cali",
+    "costoKg": 180,
+    "capacidadKg": 4500,
+    "activa": true
+  },
+  {
+    "id": "rut-04",
+    "origen": {
+      "municipio": "Acacías",
+      "departamento": "Meta"
+    },
+    "destino": "Barranquilla",
+    "costoKg": 840,
+    "capacidadKg": 7500,
+    "activa": true
+  },
+  {
+    "id": "rut-05",
+    "origen": {
+      "municipio": "Pamplona",
+      "departamento": "Norte de Santander"
+    },
+    "destino": "Bucaramanga",
+    "costoKg": 390,
+    "capacidadKg": 19000,
+    "activa": false
+  },
+  {
+    "id": "rut-06",
+    "origen": {
+      "municipio": "Dagua",
+      "departamento": "Valle del Cauca"
+    },
+    "destino": "Cartagena",
+    "costoKg": 420,
+    "capacidadKg": 6500,
+    "activa": true
+  },
+  {
+    "id": "rut-07",
+    "origen": {
+      "municipio": "Pereira",
+      "departamento": "Risaralda"
+    },
+    "destino": "Pereira",
+    "costoKg": 550,
+    "capacidadKg": 12000,
+    "activa": true
+  },
+  {
+    "id": "rut-08",
+    "origen": {
+      "municipio": "Popayán",
+      "departamento": "Cauca"
+    },
+    "destino": "Cúcuta",
+    "costoKg": 540,
+    "capacidadKg": 5500,
+    "activa": true
+  },
+  {
+    "id": "rut-09",
+    "origen": {
+      "municipio": "Chinchiná",
+      "departamento": "Caldas"
+    },
+    "destino": "Bogotá",
+    "costoKg": 890,
+    "capacidadKg": 5500,
+    "activa": false
+  },
+  {
+    "id": "rut-10",
+    "origen": {
+      "municipio": "Choachí",
+      "departamento": "Cundinamarca"
+    },
+    "destino": "Medellín",
+    "costoKg": 460,
+    "capacidadKg": 11500,
+    "activa": true
+  }
+]

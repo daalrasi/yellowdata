@@ -91,8 +91,7 @@ reco: ## Recomendador: genera datos sintéticos, valida el contrato y mide las l
 	uv run sb reco validar
 	uv run sb reco baseline
 
-rag: ## Indexa los fragmentos Gold en Chroma (data/vector/) con los embeddings de EMBEDDINGS_PROVIDER
-	uv run sb rag indexar
+rag: index ## Alias de `make index`: indexa los fragmentos en Qdrant (el RAG híbrido usa Qdrant)
 
 rag-buscar: ## Prueba la búsqueda híbrida: make rag-buscar Q="whatsapp de atención"
 	uv run sb rag buscar "$(Q)"

@@ -107,21 +107,37 @@ def test_recuperador_por_defecto_prefiere_qdrant(monkeypatch, tmp_path):
     assert modo == "híbrido (BM25 + Qdrant)"
 
 
-def test_sin_qdrant_ni_chroma_queda_solo_bm25(monkeypatch, tmp_path):
+def test_sin_qdrant_queda_solo_bm25(monkeypatch, tmp_path):
     # Arrange
     def sin_qdrant(*_):
         raise RuntimeError("sin Ollama")
 
-    def sin_chroma():
-        raise agente.indice.IndiceError("sin índice")
-
     monkeypatch.setattr(agente.mercado_ctrl, "chunks_mercado", lambda: CHUNKS)
     monkeypatch.setattr(agente, "_qdrant", sin_qdrant)
-    monkeypatch.setattr(agente.indice, "abrir", sin_chroma)
     # Act
     _, modo = agente.recuperador_por_defecto(tmp_path / "qdrant")
     # Assert
-    assert modo.startswith("solo BM25")
+    assert modo == "BM25"
+
+
+def test_sin_qdrant_registra_info_y_modo_sin_rutas(monkeypatch, tmp_path, caplog):
+    # Arrange: la excepción trae una ruta absoluta que no debe salir ni en el modo ni en el log
+    secreta = "/srv/privado/qdrant/indice"
+
+    def sin_qdrant(*_):
+        raise FileNotFoundError(secreta)
+
+    monkeypatch.setattr(agente.mercado_ctrl, "chunks_mercado", lambda: CHUNKS)
+    monkeypatch.setattr(agente, "_qdrant", sin_qdrant)
+    # Act
+    with caplog.at_level("INFO", logger=agente.logger.name):
+        _, modo = agente.recuperador_por_defecto(tmp_path / "qdrant")
+    # Assert
+    assert modo == "BM25"
+    assert secreta not in modo and str(tmp_path) not in modo
+    assert "Qdrant no disponible: FileNotFoundError" in caplog.text
+    assert secreta not in caplog.text
+    assert {r.levelname for r in caplog.records if r.name == agente.logger.name} == {"INFO"}
 
 
 def test_coleccion_extra_compite_en_el_ranking_sin_tocar_la_principal():

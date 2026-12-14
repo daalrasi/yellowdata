@@ -15,6 +15,11 @@ Vas a ser el líder del proyecto. Tú cuidas la calidad, las buenas prácticas d
 ## Flujo por tarea
 1. **Explore** reúne contexto (archivos, patrones existentes).
 2. El líder confirma o ajusta el plan de la spec (`plan.md`, `tasks.md`).
-3. **implementer** construye y corre las pruebas.
-4. **revisor-seguridad** revisa el resultado; el implementer corrige los hallazgos.
-5. El líder verifica criterios de aceptación y marca las tareas `[x]`. Daniel hace commit y push.
+3. Al empezar una tarea, el líder la marca `[~]` en `tasks.md` (Haciendo).
+4. **implementer** construye y corre las pruebas.
+5. **revisor-seguridad** revisa el resultado; el implementer corrige los hallazgos.
+6. El líder verifica criterios de aceptación y marca la tarea `[x]` (Hecho).
+7. Después de cada cambio de estado, el líder sincroniza el tablero: `node scripts/tablero.mjs <ID-de-la-spec>` (pide permiso antes de correrlo). Daniel hace commit y push.
+
+## Tablero
+GitHub Projects «Yellowdata» (columnas Por hacer, Haciendo, Hecho). La fuente de verdad son los `tasks.md`: `[ ]` Por hacer, `[~]` Haciendo, `[x]` Hecho. No muevas tarjetas a mano en GitHub; cambia el `tasks.md` y sincroniza.

@@ -10,8 +10,13 @@ from typing import Final
 
 from dotenv import load_dotenv
 
+from sb_asistente.proteccion_orjson import apagar_trazas_si_orjson_afectado
+
 PROJECT_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
+# ERR-010: con orjson afectado las trazas de LangSmith se apagan, aunque el .env las pida. Va justo
+# después de cargar el .env, antes de que langsmith lea el entorno (API, CLI, RPC y scripts).
+apagar_trazas_si_orjson_afectado()
 
 # --- Rutas Medallion (las tres ignoradas por git) -------------------------------------
 DATA_DIR: Final[Path] = PROJECT_ROOT / "data"
@@ -199,15 +204,7 @@ EXPERIMENTO_RECOMENDADOR: Final[str] = "recomendador"
 EXPERIMENTO_RECUPERACION: Final[str] = "recuperacion"
 EXPERIMENTO_VISION: Final[str] = "vision-yolo"  # SPEC-034: el modelo MaaS de la API
 
-# --- RAG: base vectorial (Chroma) y recuperación híbrida -------------------------------------
-VECTOR_DIR: Final[Path] = DATA_DIR / "vector"  # Chroma persistente (no versionado)
-VECTOR_COLLECTION: Final[str] = "sb_conocimiento"
-# ollama: nomic-embed-text local (como en clase) · voyage: API de Voyage AI (recomendada por
-# Anthropic, que no tiene embeddings propios) · fake: determinístico para pruebas sin red.
-EMBEDDINGS_PROVIDERS: Final[tuple[str, ...]] = ("ollama", "voyage", "fake")
-EMBEDDINGS_PROVIDER: Final[str] = os.getenv("EMBEDDINGS_PROVIDER", "ollama")
-EMBEDDINGS_MODEL: Final[str] = os.getenv("EMBEDDINGS_MODEL", "nomic-embed-text")
-VOYAGE_MODEL: Final[str] = os.getenv("VOYAGE_MODEL", "voyage-multilingual-2")
+# --- RAG: recuperación híbrida (la base vectorial es Qdrant) ----------------------------------------------
 RAG_K: Final[int] = int(os.getenv("RAG_K", "6"))
 RRF_K: Final[int] = 60  # constante de Reciprocal Rank Fusion (Cormack et al., 2009)
 RAG_K_MAX: Final[int] = 20  # tope de fragmentos por búsqueda

@@ -1,0 +1,212 @@
+[
+  {
+    "id": "prd-001",
+    "tipo": "finca",
+    "nombre": "Finca El Arrayán",
+    "departamento": "Cundinamarca",
+    "municipio": "Choachí"
+  },
+  {
+    "id": "prd-002",
+    "tipo": "finca",
+    "nombre": "Finca Los Cerezos",
+    "departamento": "Boyacá",
+    "municipio": "Ventaquemada"
+  },
+  {
+    "id": "prd-003",
+    "tipo": "asociacion",
+    "nombre": "Asociación Brisas del Valle",
+    "departamento": "Valle del Cauca",
+    "municipio": "Dagua"
+  },
+  {
+    "id": "prd-004",
+    "tipo": "finca",
+    "nombre": "Finca Alto Verde",
+    "departamento": "Antioquia",
+    "municipio": "Marinilla"
+  },
+  {
+    "id": "prd-005",
+    "tipo": "finca",
+    "nombre": "Finca El Mirador",
+    "departamento": "Nariño",
+    "municipio": "Ipiales"
+  },
+  {
+    "id": "prd-006",
+    "tipo": "asociacion",
+    "nombre": "Asociación Manantial de Occidente",
+    "departamento": "Risaralda",
+    "municipio": "Pereira"
+  },
+  {
+    "id": "prd-007",
+    "tipo": "finca",
+    "nombre": "Finca La Ceiba",
+    "departamento": "Huila",
+    "municipio": "Pitalito"
+  },
+  {
+    "id": "prd-008",
+    "tipo": "finca",
+    "nombre": "Finca Los Almendros",
+    "departamento": "Tolima",
+    "municipio": "Chaparral"
+  },
+  {
+    "id": "prd-009",
+    "tipo": "asociacion",
+    "nombre": "Asociación Colinas del Sur",
+    "departamento": "Cauca",
+    "municipio": "Popayán"
+  },
+  {
+    "id": "prd-010",
+    "tipo": "finca",
+    "nombre": "Finca Piedra Azul",
+    "departamento": "Santander",
+    "municipio": "San Gil"
+  },
+  {
+    "id": "prd-011",
+    "tipo": "finca",
+    "nombre": "Finca El Guamo",
+    "departamento": "Meta",
+    "municipio": "Acacías"
+  },
+  {
+    "id": "prd-012",
+    "tipo": "asociacion",
+    "nombre": "Asociación Cumbres Verdes",
+    "departamento": "Caldas",
+    "municipio": "Chinchiná"
+  },
+  {
+    "id": "prd-013",
+    "tipo": "finca",
+    "nombre": "Finca Lomas del Sol",
+    "departamento": "Quindío",
+    "municipio": "Calarcá"
+  },
+  {
+    "id": "prd-014",
+    "tipo": "finca",
+    "nombre": "Finca El Páramo",
+    "departamento": "Boyacá",
+    "municipio": "Ramiriquí"
+  },
+  {
+    "id": "prd-015",
+    "tipo": "asociacion",
+    "nombre": "Asociación Productores del Altiplano",
+    "departamento": "Nariño",
+    "municipio": "Túquerres"
+  },
+  {
+    "id": "prd-016",
+    "tipo": "finca",
+    "nombre": "Finca Los Yarumos",
+    "departamento": "Antioquia",
+    "municipio": "El Retiro"
+  },
+  {
+    "id": "prd-017",
+    "tipo": "finca",
+    "nombre": "Finca Río Claro",
+    "departamento": "Cundinamarca",
+    "municipio": "Silvania"
+  },
+  {
+    "id": "prd-018",
+    "tipo": "asociacion",
+    "nombre": "Asociación Tierra Fértil",
+    "departamento": "Tolima",
+    "municipio": "Líbano"
+  },
+  {
+    "id": "prd-019",
+    "tipo": "finca",
+    "nombre": "Finca Campo Alegre",
+    "departamento": "Valle del Cauca",
+    "municipio": "Tuluá"
+  },
+  {
+    "id": "prd-020",
+    "tipo": "finca",
+    "nombre": "Finca El Cedro",
+    "departamento": "Norte de Santander",
+    "municipio": "Pamplona"
+  },
+  {
+    "id": "prd-021",
+    "tipo": "asociacion",
+    "nombre": "Asociación Vientos del Llano",
+    "departamento": "Meta",
+    "municipio": "Granada"
+  },
+  {
+    "id": "prd-022",
+    "tipo": "finca",
+    "nombre": "Finca Bosque Alto",
+    "departamento": "Huila",
+    "municipio": "Garzón"
+  },
+  {
+    "id": "prd-023",
+    "tipo": "finca",
+    "nombre": "Finca Los Guayacanes",
+    "departamento": "Santander",
+    "municipio": "Barichara"
+  },
+  {
+    "id": "prd-024",
+    "tipo": "asociacion",
+    "nombre": "Asociación Amanecer Campesino",
+    "departamento": "Cundinamarca",
+    "municipio": "Fusagasugá"
+  },
+  {
+    "id": "prd-025",
+    "tipo": "finca",
+    "nombre": "Finca Valle Dorado",
+    "departamento": "Risaralda",
+    "municipio": "Santa Rosa de Cabal"
+  },
+  {
+    "id": "prd-026",
+    "tipo": "finca",
+    "nombre": "Finca El Trigal",
+    "departamento": "Boyacá",
+    "municipio": "Sogamoso"
+  },
+  {
+    "id": "prd-027",
+    "tipo": "asociacion",
+    "nombre": "Asociación Horizonte Cafetero",
+    "departamento": "Caldas",
+    "municipio": "Manizales"
+  },
+  {
+    "id": "prd-028",
+    "tipo": "finca",
+    "nombre": "Finca La Cumbre",
+    "departamento": "Cauca",
+    "municipio": "Silvia"
+  },
+  {
+    "id": "prd-029",
+    "tipo": "finca",
+    "nombre": "Finca Los Naranjos",
+    "departamento": "Quindío",
+    "municipio": "Armenia"
+  },
+  {
+    "id": "prd-030",
+    "tipo": "asociacion",
+    "nombre": "Asociación Frailejones del Norte",
+    "departamento": "Norte de Santander",
+    "municipio": "Ocaña"
+  }
+]

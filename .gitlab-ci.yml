@@ -12,16 +12,40 @@ workflow:
 
 .imagen:
   stage: build
-  image: docker:28
+  # docker 28.5.2, fijado por digest del índice multi-arch (SEC-003 R6). Dependabot no lee este archivo:
+  # al subir de versión, saca el digest con `docker buildx imagetools inspect docker:28` y cámbialo aquí a mano.
+  image: docker:28@sha256:2a232a42256f70d78e3cc5d2b5d6b3276710a0de0596c145f627ecfae90282ac
   services:
-    - docker:28-dind
+    - docker:28-dind@sha256:2a232a42256f70d78e3cc5d2b5d6b3276710a0de0596c145f627ecfae90282ac
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
     - printf '%s' "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  # ERR-009 y ERR-011: el escaneo vive en la plantilla, así que todo job que la herede (motor, sitio y los que
+  # vengan) escanea la misma imagen que publica, entre el build y el push; con HIGH o CRITICAL con corrección
+  # el job falla y no se publica nada. Ningún job debe redefinir `script` (lo vigila motor/tests/test_despliegue.py).
+  # La versión y el SHA256 de Trivy van como literales en el script, no en variables: las variables de pipeline
+  # o de proyecto ganan sobre las del YAML y permitirían apagar el escaneo o cambiar el checksum. Mismos valores
+  # que .github/workflows/motor-imagen.yml y agro-imagen.yml (SHA256 de trivy_0.77.0_checksums.txt, release
+  # oficial); al subir la versión, cambia los tres archivos.
   script:
     - IMAGEN="$CI_REGISTRY_IMAGE/$IMAGEN_NOMBRE"
     - docker build --pull -t "$IMAGEN:$CI_COMMIT_SHORT_SHA" -t "$IMAGEN:$CI_COMMIT_REF_SLUG" "$CARPETA"
+    # El checksum cubre la integridad del binario aunque busybox wget siga una redirección de GitHub.
+    - wget -T 60 -q -O /tmp/trivy.tgz "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz"
+    - echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz" | sha256sum -c -
+    - tar -xzf /tmp/trivy.tgz -C /tmp trivy
+    # ERR-011: Trivy lee .trivyignore y trivy.yaml del directorio de trabajo y las variables TRIVY_* del entorno
+    # (en GitLab las define el proyecto o quien lanza el pipeline). Se corre desde una carpeta vacía y sin
+    # ninguna TRIVY_*; Docker conserva sus DOCKER_*, HOME y PATH. Shell: busybox sh de docker:28.
+    # Además de vulnerabilidades se buscan secretos (como en agro-imagen.yml). Solo la imagen del motor se
+    # escanea sin secretos: el SDK de anthropic en site-packages trae 7 ejemplos que la regla gcp-service-account
+    # marca como CRITICAL (falsos positivos comprobados con Trivy 0.77.0); sus vulnerabilidades sí se escanean.
+    - |
+      case "$IMAGEN_NOMBRE" in motor) escaneres=vuln ;; *) escaneres=vuln,secret ;; esac
+      (cd "$(mktemp -d)" || exit 1
+      for v in $(env | sed -n 's/^\(TRIVY_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$v"; done
+      /tmp/trivy image --no-progress --scanners "$escaneres" --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGEN:$CI_COMMIT_SHORT_SHA")
     - docker push "$IMAGEN:$CI_COMMIT_SHORT_SHA"
     - docker push "$IMAGEN:$CI_COMMIT_REF_SLUG"
   after_script:

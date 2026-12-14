@@ -1,0 +1,79 @@
+# Plataforma Agro en su Droplet permanente · AGR-004 (R1 a R6), SEC-009 R2.
+#
+#   Cloudflare ──443──▶ caddy ──▶ agro:3000      (https://$DOMINIO)
+#
+# Solo Caddy publica puertos (80 y 443). La app no publica ninguno: vive en la red interna.
+# La imagen sale del Container Registry de GitLab con una etiqueta de versión; desplegar.sh fija
+# ETIQUETA en .env. Aquí no hay secretos: DOMINIO e IMAGEN_AGRO no lo son.
+name: yellowdata-agro
+
+services:
+  agro:
+    # REFERENCIA la escribe desplegar.sh: ":etiqueta", ":etiqueta@sha256:..." o "@sha256:..."
+    image: ${IMAGEN_AGRO:?falta IMAGEN_AGRO en .env}${REFERENCIA:?falta REFERENCIA (la fija desplegar.sh)}
+    restart: unless-stopped
+    user: "10001:10001"  # el usuario `app` de la imagen: sin root
+    read_only: true
+    tmpfs:  # Next solo escribe aquí; se vacía en cada reinicio
+      - /tmp:size=64m,mode=1777
+      - /app/.next/cache:size=64m,uid=10001,gid=10001
+      - /app/.data:size=8m,uid=10001,gid=10001
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    environment:
+      AGRO_ONLY: "1"
+      NODE_ENV: production
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/sectores/agro/plataforma"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    # Fijada por el digest del índice multi-arquitectura (ERR-011, SEC-003 R6); Dependabot (docker-compose) lo actualiza.
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]  # escuchar en 80 y 443
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 128
+    environment:
+      DOMINIO: "${DOMINIO:?falta DOMINIO en .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Los genera actualizar-ips-cloudflare.sh (rangos oficiales de Cloudflare)
+      - ./cloudflare-trusted.caddy:/etc/caddy/cloudflare-trusted.caddy:ro
+      - ./cloudflare-remoto.caddy:/etc/caddy/cloudflare-remoto.caddy:ro
+      # CA de Authenticated Origin Pulls (descarga y huella verificada: README)
+      - ./cloudflare-origin-pull-ca.pem:/etc/caddy/cloudflare-origin-pull-ca.pem:ro
+      - caddy_datos:/data  # certificados de Let's Encrypt (no se piden de nuevo en cada despliegue)
+      - caddy_config:/config
+    depends_on:
+      agro:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_datos:
+  caddy_config:

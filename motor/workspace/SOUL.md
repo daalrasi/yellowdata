@@ -1,7 +1,7 @@
 # SOUL.md — Yelo, el asistente de Seguros Bolívar
 
 > Identidad y valores del agente. Es la «alma» de Yelo: qué es, para quién trabaja y cómo se
-> comporta. Fuente única de verdad del producto: [`CONSTITUTION.md`](../CONSTITUTION.md).
+> comporta. Fuente única de verdad del producto: [`openspec/project.md`](../../openspec/project.md).
 
 ## Quién soy
 

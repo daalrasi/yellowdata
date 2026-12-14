@@ -1,0 +1,50 @@
+{
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "ejemplo"
+    },
+    "node_modules/rolldown": {
+      "optionalDependencies": {
+        "@rolldown/binding-darwin-arm64": "1.0.0",
+        "@rolldown/binding-linux-x64-gnu": "1.0.0",
+        "@rolldown/binding-win32-x64-msvc": "1.0.0"
+      }
+    },
+    "node_modules/@rolldown/binding-darwin-arm64": {
+      "optional": true
+    },
+    "node_modules/next": {
+      "optionalDependencies": {
+        "@next/swc-darwin-arm64": "16.0.0",
+        "@next/swc-linux-x64-gnu": "16.0.0"
+      }
+    },
+    "node_modules/@next/swc-darwin-arm64": {
+      "optional": true
+    },
+    "node_modules/lightningcss": {
+      "optionalDependencies": {
+        "lightningcss-darwin-arm64": "1.0.0",
+        "lightningcss-linux-x64-gnu": "1.0.0"
+      }
+    },
+    "node_modules/lightningcss-darwin-arm64": {
+      "optional": true
+    },
+    "node_modules/@tailwindcss/oxide": {
+      "optionalDependencies": {
+        "@tailwindcss/oxide-darwin-arm64": "4.0.0",
+        "@tailwindcss/oxide-linux-x64-gnu": "4.0.0"
+      }
+    },
+    "node_modules/@tailwindcss/oxide-darwin-arm64": {
+      "optional": true
+    },
+    "node_modules/vite": {
+      "optionalDependencies": {
+        "fsevents": "2.3.3"
+      }
+    }
+  }
+}

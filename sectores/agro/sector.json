@@ -1,0 +1,30 @@
+{
+  "id": "agro",
+  "nombre": "Agro",
+  "caso": "Plataforma Agro (demo, fase 0)",
+  "estado": "demo",
+  "fuentes": [],
+  "stack": {
+    "lenguaje": "TypeScript",
+    "gestor": "npm",
+    "lockfile": "apps/sitio/package-lock.json",
+    "ci": [
+      { "workflow": "ci.yml", "job": "sitio" },
+      { "workflow": "ci.yml", "job": "e2e" },
+      { "workflow": "agro-imagen.yml", "job": "imagen" }
+    ],
+    "imagen": "agro",
+    "despliegue": "Droplet permanente detrás de Caddy y Cloudflare (AGR-004)",
+    "rutas_codigo": [
+      "apps/sitio/lib/agro",
+      "apps/sitio/components/agro",
+      "apps/sitio/app/sectores/agro",
+      "sectores/agro"
+    ]
+  },
+  "rag": {
+    "coleccion": null,
+    "consulta_a": [],
+    "embeddings": false
+  }
+}

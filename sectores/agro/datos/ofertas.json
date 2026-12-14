@@ -1,0 +1,202 @@
+[
+  {
+    "id": "ofe-001",
+    "productoId": "pro-010",
+    "rutaId": "rut-06",
+    "cantidadKg": 520,
+    "precioKg": 4150,
+    "estado": "aceptada",
+    "fecha": "2026-11-19T14:43:00-05:00",
+    "comprador": "Comprador demo 04"
+  },
+  {
+    "id": "ofe-002",
+    "productoId": "pro-022",
+    "rutaId": "rut-10",
+    "cantidadKg": 520,
+    "precioKg": 4050,
+    "estado": "aceptada",
+    "fecha": "2026-11-11T11:35:00-05:00",
+    "comprador": "Comprador demo 05"
+  },
+  {
+    "id": "ofe-003",
+    "productoId": "pro-050",
+    "rutaId": "rut-10",
+    "cantidadKg": 740,
+    "precioKg": 1950,
+    "estado": "rechazada",
+    "fecha": "2026-11-28T17:28:00-05:00",
+    "comprador": "Comprador demo 11"
+  },
+  {
+    "id": "ofe-004",
+    "productoId": "pro-020",
+    "rutaId": "rut-10",
+    "cantidadKg": 780,
+    "precioKg": 9050,
+    "estado": "aceptada",
+    "fecha": "2026-11-02T15:15:00-05:00",
+    "comprador": "Comprador demo 11"
+  },
+  {
+    "id": "ofe-005",
+    "productoId": "pro-030",
+    "rutaId": "rut-02",
+    "cantidadKg": 810,
+    "precioKg": 21750,
+    "estado": "aceptada",
+    "fecha": "2026-11-21T11:47:00-05:00",
+    "comprador": "Comprador demo 12"
+  },
+  {
+    "id": "ofe-006",
+    "productoId": "pro-035",
+    "rutaId": "rut-04",
+    "cantidadKg": 300,
+    "precioKg": 4700,
+    "estado": "aceptada",
+    "fecha": "2026-11-20T18:42:00-05:00",
+    "comprador": "Comprador demo 06"
+  },
+  {
+    "id": "ofe-007",
+    "productoId": "pro-005",
+    "rutaId": "rut-06",
+    "cantidadKg": 980,
+    "precioKg": 2650,
+    "estado": "aceptada",
+    "fecha": "2026-11-02T07:20:00-05:00",
+    "comprador": "Comprador demo 12"
+  },
+  {
+    "id": "ofe-008",
+    "productoId": "pro-043",
+    "rutaId": "rut-01",
+    "cantidadKg": 1070,
+    "precioKg": 13450,
+    "estado": "rechazada",
+    "fecha": "2026-11-16T11:43:00-05:00",
+    "comprador": "Comprador demo 08"
+  },
+  {
+    "id": "ofe-009",
+    "productoId": "pro-045",
+    "rutaId": "rut-03",
+    "cantidadKg": 350,
+    "precioKg": 17800,
+    "estado": "aceptada",
+    "fecha": "2026-11-22T08:42:00-05:00",
+    "comprador": "Comprador demo 05"
+  },
+  {
+    "id": "ofe-010",
+    "productoId": "pro-044",
+    "rutaId": "rut-10",
+    "cantidadKg": 70,
+    "precioKg": 2800,
+    "estado": "aceptada",
+    "fecha": "2026-11-26T09:19:00-05:00",
+    "comprador": "Comprador demo 02"
+  },
+  {
+    "id": "ofe-011",
+    "productoId": "pro-055",
+    "rutaId": "rut-04",
+    "cantidadKg": 260,
+    "precioKg": 6300,
+    "estado": "aceptada",
+    "fecha": "2026-11-17T15:31:00-05:00",
+    "comprador": "Comprador demo 11"
+  },
+  {
+    "id": "ofe-012",
+    "productoId": "pro-057",
+    "rutaId": "rut-06",
+    "cantidadKg": 180,
+    "precioKg": 8650,
+    "estado": "pendiente",
+    "fecha": "2026-11-26T11:00:00-05:00",
+    "comprador": "Comprador demo 01"
+  },
+  {
+    "id": "ofe-013",
+    "productoId": "pro-006",
+    "rutaId": "rut-03",
+    "cantidadKg": 110,
+    "precioKg": 1250,
+    "estado": "rechazada",
+    "fecha": "2026-11-12T16:01:00-05:00",
+    "comprador": "Comprador demo 01"
+  },
+  {
+    "id": "ofe-014",
+    "productoId": "pro-016",
+    "rutaId": "rut-03",
+    "cantidadKg": 110,
+    "precioKg": 7400,
+    "estado": "pendiente",
+    "fecha": "2026-11-16T16:22:00-05:00",
+    "comprador": "Comprador demo 02"
+  },
+  {
+    "id": "ofe-015",
+    "productoId": "pro-037",
+    "rutaId": "rut-06",
+    "cantidadKg": 170,
+    "precioKg": 15800,
+    "estado": "pendiente",
+    "fecha": "2026-11-17T18:32:00-05:00",
+    "comprador": "Comprador demo 10"
+  },
+  {
+    "id": "ofe-016",
+    "productoId": "pro-035",
+    "rutaId": "rut-07",
+    "cantidadKg": 290,
+    "precioKg": 4700,
+    "estado": "aceptada",
+    "fecha": "2026-11-09T17:49:00-05:00",
+    "comprador": "Comprador demo 10"
+  },
+  {
+    "id": "ofe-017",
+    "productoId": "pro-005",
+    "rutaId": "rut-06",
+    "cantidadKg": 960,
+    "precioKg": 2650,
+    "estado": "pendiente",
+    "fecha": "2026-11-10T07:27:00-05:00",
+    "comprador": "Comprador demo 05"
+  },
+  {
+    "id": "ofe-018",
+    "productoId": "pro-013",
+    "rutaId": "rut-02",
+    "cantidadKg": 1020,
+    "precioKg": 6850,
+    "estado": "aceptada",
+    "fecha": "2026-11-09T09:47:00-05:00",
+    "comprador": "Comprador demo 02"
+  },
+  {
+    "id": "ofe-019",
+    "productoId": "pro-018",
+    "rutaId": "rut-02",
+    "cantidadKg": 630,
+    "precioKg": 3550,
+    "estado": "pendiente",
+    "fecha": "2026-11-09T10:48:00-05:00",
+    "comprador": "Comprador demo 02"
+  },
+  {
+    "id": "ofe-020",
+    "productoId": "pro-040",
+    "rutaId": "rut-04",
+    "cantidadKg": 330,
+    "precioKg": 7250,
+    "estado": "pendiente",
+    "fecha": "2026-11-07T15:44:00-05:00",
+    "comprador": "Comprador demo 07"
+  }
+]

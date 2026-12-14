@@ -1,0 +1,21 @@
+{
+  "id": "salud",
+  "nombre": "Salud",
+  "caso": "Demo del sector salud (SAL-001)",
+  "estado": "en-construccion",
+  "fuentes": [],
+  "stack": {
+    "lenguaje": null,
+    "gestor": null,
+    "lockfile": null,
+    "ci": null,
+    "imagen": null,
+    "despliegue": null,
+    "rutas_codigo": ["sectores/salud"]
+  },
+  "rag": {
+    "coleccion": null,
+    "consulta_a": [],
+    "embeddings": false
+  }
+}

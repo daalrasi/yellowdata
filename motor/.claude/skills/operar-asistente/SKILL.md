@@ -20,11 +20,11 @@ metadata:
 | Eventos de agentes | `make agentes` |
 
 ## Reglas
-1. Lee `CONSTITUTION.md` y `AGENTS.md` antes de planear; la spec activa está en `openspec/specs/fase2-producto-unico/`.
-2. MVC: la vista (API, Streamlit, CLI) solo llama al controlador.
+1. Lee `AGENTS.md` y `openspec/project.md` (raíz del repo) antes de planear; cada cambio parte de una spec de `openspec/`.
+2. MVC: la vista (API, CLI) solo llama al controlador.
 3. Nunca leas ni escribas `.env` ni `data/`; nunca pegues claves en el chat.
 4. Una skill externa entra como `desarrollo`; marcarla `uso: asistente` requiere PR revisado y que respete las reglas del prompt.
-5. Al cerrar una tarea, delega en `documentador` para actualizar `docs/requisitos.md`.
+5. Al cerrar una tarea, actualiza la spec correspondiente en `openspec/`.
 
 ## Depurar el chat
 - `GET /salud` dice si faltan `data/gold/chunks.jsonl` o `data/recomendador/clientes.csv`.

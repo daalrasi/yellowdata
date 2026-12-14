@@ -15,3 +15,6 @@ evaluacion/resultados*.csv
 *.ipynb
 logs/
 deploy/
+# ERR-010: el control de la auditoría de dependencias es de la CI, no del producto
+auditoria-excepciones.toml
+scripts/auditar_dependencias.py

@@ -33,6 +33,7 @@ from sb_asistente.model.llm.knowledge import (  # noqa: F401 - compatibilidad: A
     load_knowledge,
 )
 from sb_asistente.model.processing.gold import estimate_tokens
+from sb_asistente.proteccion_orjson import apagar_trazas_si_orjson_afectado
 
 SOURCE_URL = re.compile(r"https?://(?:www\.)?segurosbolivar\.com[^\s)\]>\"']*")
 
@@ -69,6 +70,7 @@ def build_llm(provider: str = LLM_PROVIDER, num_ctx: int | None = None) -> BaseC
     ``num_ctx`` permite una ventana más chica en Ollama cuando se usa el contexto reducido:
     menos memoria y respuestas mucho más rápidas en CPU.
     """
+    apagar_trazas_si_orjson_afectado()  # ERR-010
     if provider == "anthropic":
         from langchain_anthropic import ChatAnthropic
 

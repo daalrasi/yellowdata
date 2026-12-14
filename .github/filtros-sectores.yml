@@ -1,0 +1,66 @@
+# Filtros por rutas de la CI (BASE-010 R2, AC2). Los lee `dorny/paths-filter` en el job `cambios` de
+# ci.yml (`filters: .github/filtros-sectores.yml`) y cada job de ci.yml decide si corre según su salida.
+#
+# Formato mínimo a propósito (nombre del filtro, y debajo una lista de patrones entre comillas): así
+# `scripts/verificar-ci-sectores.mjs` lo lee sin dependencias y comprueba que cada filtro cubra las
+# `stack.rutas_codigo` y el lockfile de su sector (`sectores/<id>/sector.json`). Si agregas una ruta de
+# código a un sector, agrégala aquí; la CI falla si falta.
+#
+# Cada filtro incluye `.github/workflows/ci.yml` y `.github/filtros-sectores.yml`: un cambio en la CI o en
+# este archivo vuelve a correr todo lo que depende del filtro (el verificador lo exige).
+#
+# Seguridad: en un PR, `cambios` usa la copia de este archivo que está en la RAMA BASE, no la del PR, para
+# que un PR no pueda editar sus propios filtros y saltarse sus jobs. Un cambio aquí rige desde el PR siguiente.
+# Cualquier archivo FUERA de la carpeta del sector que lean sus pruebas debe estar en su filtro
+# (el verificador lleva una lista de esos archivos: ARCHIVOS_EXTERNOS).
+
+# Sector seguros: motor Python y la parte del sitio que solo usa el asistente de seguros.
+# Lo usa el job `motor`.
+seguros:
+  - "motor/**"
+  - "sectores/seguros/**"
+  - "apps/sitio/components/casos/**"
+  - "apps/sitio/components/robot/**"
+  - "apps/sitio/lib/local/**"
+  - "apps/sitio/lib/asistente.ts"
+  - "apps/sitio/lib/acceso.ts"
+  - "apps/sitio/lib/en-vivo.ts"
+  - "apps/sitio/app/casos/asistente-seguros/**"
+  - "apps/sitio/app/api/asistente/**"
+  - "apps/sitio/data/sectores/seguros/**"
+  # Archivos fuera de motor/ que leen sus pruebas (motor/tests/test_despliegue.py)
+  - ".gitlab-ci.yml"
+  - "apps/sitio/Dockerfile"
+  - "deploy/agro/docker-compose.yml"
+  - "deploy/agro/actualizar-ips-cloudflare.sh"
+  - "deploy/agro/pruebas/caddy-origen.sh"
+  - ".github/workflows/**"
+  - ".github/workflows/ci.yml"
+  - ".github/filtros-sectores.yml"
+
+# Sector agro: vive dentro de apps/sitio y comparte su lockfile (apps/sitio/package-lock.json),
+# por eso se audita, se prueba y se construye con los jobs `sitio` y `e2e`.
+agro:
+  - "apps/sitio/lib/agro/**"
+  - "apps/sitio/components/agro/**"
+  - "apps/sitio/app/sectores/agro/**"
+  - "apps/sitio/package-lock.json"
+  - "apps/sitio/Dockerfile"
+  - "sectores/agro/**"
+  - ".github/workflows/ci.yml"
+  - ".github/filtros-sectores.yml"
+
+# Vitrina común y su lockfile: cualquier cambio en el sitio corre sus pruebas, incluidos los de seguros
+# y agro que viven allí. Lo usan los jobs `sitio` y `e2e` (junto con `agro`).
+sitio:
+  - "apps/sitio/**"
+  # Archivo fuera del sitio que leen sus pruebas (lib/agro/solo-agro.test.ts)
+  - "deploy/agro/**"
+  - ".github/workflows/ci.yml"
+  - ".github/filtros-sectores.yml"
+
+# Scripts de despliegue de agro (validaciones y Caddy). Lo usa el job `scripts-agro`.
+scripts:
+  - "deploy/agro/**"
+  - ".github/workflows/ci.yml"
+  - ".github/filtros-sectores.yml"

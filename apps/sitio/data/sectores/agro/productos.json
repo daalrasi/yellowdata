@@ -1,0 +1,994 @@
+[
+  {
+    "id": "pro-001",
+    "productorId": "prd-008",
+    "nombre": "Tomate chonto",
+    "linea": "hortalizas",
+    "descripcion": "Tomate de mesa, maduración pareja, calibre mediano.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 2070,
+    "precioKg": 2850,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Canastilla de 20 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-002",
+    "productorId": "prd-015",
+    "nombre": "Zanahoria",
+    "linea": "hortalizas",
+    "descripcion": "Zanahoria lavada y clasificada, color intenso.",
+    "departamento": "Nariño",
+    "unidad": "kg",
+    "disponibleKg": 3000,
+    "precioKg": 1850,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-003",
+    "productorId": "prd-014",
+    "nombre": "Cebolla de bulbo",
+    "linea": "hortalizas",
+    "descripcion": "Cebolla cabezona seca, buena vida de anaquel.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 280,
+    "precioKg": 2200,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-004",
+    "productorId": "prd-013",
+    "nombre": "Arveja verde",
+    "linea": "hortalizas",
+    "descripcion": "Arveja en vaina recién cosechada.",
+    "departamento": "Quindío",
+    "unidad": "kg",
+    "disponibleKg": 3140,
+    "precioKg": 4150,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-005",
+    "productorId": "prd-003",
+    "nombre": "Lechuga batavia",
+    "linea": "hortalizas",
+    "descripcion": "Lechuga fresca de cultivo a campo abierto.",
+    "departamento": "Valle del Cauca",
+    "unidad": "kg",
+    "disponibleKg": 2550,
+    "precioKg": 2650,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Canastilla de 15 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-006",
+    "productorId": "prd-014",
+    "nombre": "Repollo",
+    "linea": "hortalizas",
+    "descripcion": "Repollo blanco compacto, cabezas de 2 a 3 kg.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 340,
+    "precioKg": 1250,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 40 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-007",
+    "productorId": "prd-008",
+    "nombre": "Habichuela",
+    "linea": "hortalizas",
+    "descripcion": "Habichuela tierna seleccionada por tamaño.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 1820,
+    "precioKg": 3100,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 20 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-008",
+    "productorId": "prd-021",
+    "nombre": "Papa criolla",
+    "linea": "hortalizas",
+    "descripcion": "Papa criolla amarilla lavada, tamaño uniforme.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 290,
+    "precioKg": 3750,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-009",
+    "productorId": "prd-018",
+    "nombre": "Remolacha",
+    "linea": "hortalizas",
+    "descripcion": "Remolacha de raíz firme, sin hojas.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 3150,
+    "precioKg": 1700,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-010",
+    "productorId": "prd-006",
+    "nombre": "Pimentón rojo",
+    "linea": "hortalizas",
+    "descripcion": "Pimentón de invernadero, pared gruesa.",
+    "departamento": "Risaralda",
+    "unidad": "kg",
+    "disponibleKg": 3350,
+    "precioKg": 4150,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-011",
+    "productorId": "prd-024",
+    "nombre": "Tomate chonto",
+    "linea": "hortalizas",
+    "descripcion": "Tomate de mesa, maduración pareja, calibre mediano.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 2920,
+    "precioKg": 2650,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Canastilla de 20 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-012",
+    "productorId": "prd-028",
+    "nombre": "Zanahoria",
+    "linea": "hortalizas",
+    "descripcion": "Zanahoria lavada y clasificada, color intenso.",
+    "departamento": "Cauca",
+    "unidad": "kg",
+    "disponibleKg": 420,
+    "precioKg": 1750,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-013",
+    "productorId": "prd-030",
+    "nombre": "Aguacate Hass",
+    "linea": "frutales",
+    "descripcion": "Aguacate Hass de exportación, madurez de consumo.",
+    "departamento": "Norte de Santander",
+    "unidad": "kg",
+    "disponibleKg": 3050,
+    "precioKg": 6850,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-014",
+    "productorId": "prd-025",
+    "nombre": "Mora de Castilla",
+    "linea": "frutales",
+    "descripcion": "Mora fresca de cosecha reciente.",
+    "departamento": "Risaralda",
+    "unidad": "kg",
+    "disponibleKg": 2590,
+    "precioKg": 6200,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Canastilla de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-015",
+    "productorId": "prd-014",
+    "nombre": "Lulo",
+    "linea": "frutales",
+    "descripcion": "Lulo de Castilla, calibre grande.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 2100,
+    "precioKg": 5150,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Canastilla de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-016",
+    "productorId": "prd-009",
+    "nombre": "Fresa",
+    "linea": "frutales",
+    "descripcion": "Fresa dulce, cosechada en la mañana.",
+    "departamento": "Cauca",
+    "unidad": "kg",
+    "disponibleKg": 590,
+    "precioKg": 7400,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Canastilla de 5 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-017",
+    "productorId": "prd-016",
+    "nombre": "Maracuyá",
+    "linea": "frutales",
+    "descripcion": "Maracuyá amarillo, cáscara arrugada y dulce.",
+    "departamento": "Antioquia",
+    "unidad": "kg",
+    "disponibleKg": 610,
+    "precioKg": 4700,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 18 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-018",
+    "productorId": "prd-006",
+    "nombre": "Tomate de árbol",
+    "linea": "frutales",
+    "descripcion": "Tomate de árbol rojo, ideal para jugo.",
+    "departamento": "Risaralda",
+    "unidad": "kg",
+    "disponibleKg": 2530,
+    "precioKg": 3550,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Caja de 20 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-019",
+    "productorId": "prd-020",
+    "nombre": "Gulupa",
+    "linea": "frutales",
+    "descripcion": "Gulupa morada, calibre de exportación.",
+    "departamento": "Norte de Santander",
+    "unidad": "kg",
+    "disponibleKg": 3770,
+    "precioKg": 9300,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 4 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-020",
+    "productorId": "prd-021",
+    "nombre": "Uchuva",
+    "linea": "frutales",
+    "descripcion": "Uchuva con capuchón, fruto firme.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 2510,
+    "precioKg": 9050,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Canastilla de 4 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-021",
+    "productorId": "prd-021",
+    "nombre": "Banano criollo",
+    "linea": "frutales",
+    "descripcion": "Banano de consumo nacional.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 280,
+    "precioKg": 1450,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Racimo de 22 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-022",
+    "productorId": "prd-022",
+    "nombre": "Mango Tommy",
+    "linea": "frutales",
+    "descripcion": "Mango Tommy con color parejo.",
+    "departamento": "Huila",
+    "unidad": "kg",
+    "disponibleKg": 2400,
+    "precioKg": 4050,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 15 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-023",
+    "productorId": "prd-029",
+    "nombre": "Piña oro miel",
+    "linea": "frutales",
+    "descripcion": "Piña dulce de bajo ácido.",
+    "departamento": "Quindío",
+    "unidad": "kg",
+    "disponibleKg": 890,
+    "precioKg": 2350,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Estiba de 800 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-024",
+    "productorId": "prd-001",
+    "nombre": "Granadilla",
+    "linea": "frutales",
+    "descripcion": "Granadilla de cáscara dura y pulpa abundante.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 2860,
+    "precioKg": 6600,
+    "certificados": [
+      "ICA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-025",
+    "productorId": "prd-001",
+    "nombre": "Panela orgánica",
+    "linea": "procesados",
+    "descripcion": "Panela en bloque, sin aditivos.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 810,
+    "precioKg": 5350,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-026",
+    "productorId": "prd-011",
+    "nombre": "Café tostado molido",
+    "linea": "procesados",
+    "descripcion": "Café de origen, tueste medio.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 2450,
+    "precioKg": 28100,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-027",
+    "productorId": "prd-013",
+    "nombre": "Mermelada de mora",
+    "linea": "procesados",
+    "descripcion": "Mermelada artesanal en frascos de vidrio.",
+    "departamento": "Quindío",
+    "unidad": "kg",
+    "disponibleKg": 2700,
+    "precioKg": 12200,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-028",
+    "productorId": "prd-018",
+    "nombre": "Pulpa de lulo congelada",
+    "linea": "procesados",
+    "descripcion": "Pulpa sin conservantes, bolsas de 500 g.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 700,
+    "precioKg": 7950,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-029",
+    "productorId": "prd-008",
+    "nombre": "Bocadillo veleño",
+    "linea": "procesados",
+    "descripcion": "Bocadillo de guayaba en hoja de bijao.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 1210,
+    "precioKg": 9650,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-030",
+    "productorId": "prd-030",
+    "nombre": "Miel de abeja",
+    "linea": "procesados",
+    "descripcion": "Miel multifloral filtrada.",
+    "departamento": "Norte de Santander",
+    "unidad": "kg",
+    "disponibleKg": 3900,
+    "precioKg": 21750,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 8 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-031",
+    "productorId": "prd-011",
+    "nombre": "Cacao en grano",
+    "linea": "procesados",
+    "descripcion": "Cacao fermentado y secado al sol.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 3810,
+    "precioKg": 15850,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 30 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-032",
+    "productorId": "prd-027",
+    "nombre": "Salsa de ají",
+    "linea": "procesados",
+    "descripcion": "Salsa de ají picante en frasco.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 2260,
+    "precioKg": 13150,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 6 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-033",
+    "productorId": "prd-017",
+    "nombre": "Harina de plátano",
+    "linea": "procesados",
+    "descripcion": "Harina de plátano verde, sin gluten.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 2130,
+    "precioKg": 7800,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Bulto de 20 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-034",
+    "productorId": "prd-005",
+    "nombre": "Aceite de coco",
+    "linea": "procesados",
+    "descripcion": "Aceite de coco prensado en frío.",
+    "departamento": "Nariño",
+    "unidad": "kg",
+    "disponibleKg": 2150,
+    "precioKg": 20500,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-035",
+    "productorId": "prd-014",
+    "nombre": "Panela orgánica",
+    "linea": "procesados",
+    "descripcion": "Panela en bloque, sin aditivos.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 760,
+    "precioKg": 4700,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-036",
+    "productorId": "prd-011",
+    "nombre": "Café tostado molido",
+    "linea": "procesados",
+    "descripcion": "Café de origen, tueste medio.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 3780,
+    "precioKg": 30500,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-037",
+    "productorId": "prd-024",
+    "nombre": "Queso campesino",
+    "linea": "lacteos",
+    "descripcion": "Queso fresco de leche entera, pasta blanda.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 760,
+    "precioKg": 15800,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-038",
+    "productorId": "prd-003",
+    "nombre": "Queso doble crema",
+    "linea": "lacteos",
+    "descripcion": "Queso de pasta hilada, ideal para derretir.",
+    "departamento": "Valle del Cauca",
+    "unidad": "kg",
+    "disponibleKg": 2490,
+    "precioKg": 22750,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 8 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-039",
+    "productorId": "prd-023",
+    "nombre": "Cuajada",
+    "linea": "lacteos",
+    "descripcion": "Cuajada fresca de hacienda.",
+    "departamento": "Santander",
+    "unidad": "kg",
+    "disponibleKg": 3080,
+    "precioKg": 13200,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-040",
+    "productorId": "prd-012",
+    "nombre": "Yogur natural",
+    "linea": "lacteos",
+    "descripcion": "Yogur sin azúcar añadida.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 1160,
+    "precioKg": 7250,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-041",
+    "productorId": "prd-007",
+    "nombre": "Mantequilla",
+    "linea": "lacteos",
+    "descripcion": "Mantequilla con sal en barras de 250 g.",
+    "departamento": "Huila",
+    "unidad": "kg",
+    "disponibleKg": 300,
+    "precioKg": 24250,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 5 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-042",
+    "productorId": "prd-012",
+    "nombre": "Kumis",
+    "linea": "lacteos",
+    "descripcion": "Leche fermentada tradicional.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 400,
+    "precioKg": 6300,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-043",
+    "productorId": "prd-005",
+    "nombre": "Arequipe",
+    "linea": "lacteos",
+    "descripcion": "Dulce de leche de cocción lenta.",
+    "departamento": "Nariño",
+    "unidad": "kg",
+    "disponibleKg": 3430,
+    "precioKg": 13450,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-044",
+    "productorId": "prd-012",
+    "nombre": "Leche entera pasteurizada",
+    "linea": "lacteos",
+    "descripcion": "Leche pasteurizada en bolsa.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 240,
+    "precioKg": 2800,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Canasta de 24 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-045",
+    "productorId": "prd-001",
+    "nombre": "Queso campesino",
+    "linea": "lacteos",
+    "descripcion": "Queso fresco de leche entera, pasta blanda.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 1120,
+    "precioKg": 17800,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-046",
+    "productorId": "prd-012",
+    "nombre": "Queso doble crema",
+    "linea": "lacteos",
+    "descripcion": "Queso de pasta hilada, ideal para derretir.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 530,
+    "precioKg": 22300,
+    "certificados": [
+      "INVIMA"
+    ],
+    "presentacion": "Caja de 8 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-047",
+    "productorId": "prd-022",
+    "nombre": "Cuajada",
+    "linea": "lacteos",
+    "descripcion": "Cuajada fresca de hacienda.",
+    "departamento": "Huila",
+    "unidad": "kg",
+    "disponibleKg": 3040,
+    "precioKg": 13850,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 10 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-048",
+    "productorId": "prd-019",
+    "nombre": "Yogur natural",
+    "linea": "lacteos",
+    "descripcion": "Yogur sin azúcar añadida.",
+    "departamento": "Valle del Cauca",
+    "unidad": "kg",
+    "disponibleKg": 2520,
+    "precioKg": 6950,
+    "certificados": [
+      "INVIMA",
+      "Sanitario"
+    ],
+    "presentacion": "Caja de 12 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-049",
+    "productorId": "prd-023",
+    "nombre": "Frijol cargamanto",
+    "linea": "granos",
+    "descripcion": "Frijol cargamanto rojo, grano grande.",
+    "departamento": "Santander",
+    "unidad": "kg",
+    "disponibleKg": 1070,
+    "precioKg": 8950,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-050",
+    "productorId": "prd-014",
+    "nombre": "Maíz amarillo",
+    "linea": "granos",
+    "descripcion": "Maíz amarillo seco, humedad menor al 14 %.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 3150,
+    "precioKg": 1950,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-051",
+    "productorId": "prd-002",
+    "nombre": "Arroz paddy",
+    "linea": "granos",
+    "descripcion": "Arroz paddy seco listo para trilla.",
+    "departamento": "Boyacá",
+    "unidad": "kg",
+    "disponibleKg": 2810,
+    "precioKg": 1950,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-052",
+    "productorId": "prd-017",
+    "nombre": "Lenteja",
+    "linea": "granos",
+    "descripcion": "Lenteja seleccionada, sin piedras.",
+    "departamento": "Cundinamarca",
+    "unidad": "kg",
+    "disponibleKg": 470,
+    "precioKg": 5600,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-053",
+    "productorId": "prd-020",
+    "nombre": "Arveja seca",
+    "linea": "granos",
+    "descripcion": "Arveja seca partida y entera.",
+    "departamento": "Norte de Santander",
+    "unidad": "kg",
+    "disponibleKg": 2800,
+    "precioKg": 4350,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-054",
+    "productorId": "prd-016",
+    "nombre": "Quinua",
+    "linea": "granos",
+    "descripcion": "Quinua blanca lavada.",
+    "departamento": "Antioquia",
+    "unidad": "kg",
+    "disponibleKg": 2320,
+    "precioKg": 9600,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-055",
+    "productorId": "prd-018",
+    "nombre": "Garbanzo",
+    "linea": "granos",
+    "descripcion": "Garbanzo de grano grueso.",
+    "departamento": "Tolima",
+    "unidad": "kg",
+    "disponibleKg": 2780,
+    "precioKg": 6300,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 25 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-056",
+    "productorId": "prd-012",
+    "nombre": "Maíz blanco",
+    "linea": "granos",
+    "descripcion": "Maíz blanco para arepa y mazamorra.",
+    "departamento": "Caldas",
+    "unidad": "kg",
+    "disponibleKg": 2170,
+    "precioKg": 2100,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-057",
+    "productorId": "prd-011",
+    "nombre": "Frijol bola roja",
+    "linea": "granos",
+    "descripcion": "Frijol bola roja de cosecha reciente.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 610,
+    "precioKg": 8650,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-058",
+    "productorId": "prd-021",
+    "nombre": "Cebada",
+    "linea": "granos",
+    "descripcion": "Cebada en grano para molienda.",
+    "departamento": "Meta",
+    "unidad": "kg",
+    "disponibleKg": 1130,
+    "precioKg": 2150,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-059",
+    "productorId": "prd-007",
+    "nombre": "Frijol cargamanto",
+    "linea": "granos",
+    "descripcion": "Frijol cargamanto rojo, grano grande.",
+    "departamento": "Huila",
+    "unidad": "kg",
+    "disponibleKg": 2990,
+    "precioKg": 8700,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  },
+  {
+    "id": "pro-060",
+    "productorId": "prd-020",
+    "nombre": "Maíz amarillo",
+    "linea": "granos",
+    "descripcion": "Maíz amarillo seco, humedad menor al 14 %.",
+    "departamento": "Norte de Santander",
+    "unidad": "kg",
+    "disponibleKg": 1280,
+    "precioKg": 1750,
+    "certificados": [
+      "ICA"
+    ],
+    "presentacion": "Bulto de 50 kg",
+    "estado": "aprobado"
+  }
+]

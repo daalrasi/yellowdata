@@ -60,3 +60,44 @@ npm run cpanel   # compila en modo standalone y arma la carpeta cpanel/
 2. En cPanel → **Setup Node.js App** → Create Application: Application root = esa carpeta, Application URL = el dominio, Application startup file = `server.js`.
 3. Variables de entorno en esa misma pantalla, nunca en archivos subidos. Ninguna es obligatoria; sin ellas el sitio queda en modo local.
 4. **Start App**. No ejecutes `npm install` ni `npm run build` en el servidor.
+
+## Modo `AGRO_ONLY` (Plataforma Agro en su Droplet, AGR-004)
+
+La misma base de código tiene dos formas de correr:
+
+| | Sitio completo | Plataforma Agro |
+|---|---|---|
+| Dónde | cPanel, `next start` / `npm run cpanel` | Droplet permanente, imagen Docker (`Dockerfile`) |
+| Variable | ninguna | `AGRO_ONLY=1` **al compilar y al ejecutar** |
+| Rutas | todas | solo `/sectores/agro/**` y los estáticos de Next |
+
+Con `AGRO_ONLY=1`:
+
+- `/` redirige (308) a `/sectores/agro/plataforma`.
+- `/api` y `/api/**` dan **404** (no existen en esa imagen y nunca redirigen).
+- Cualquier otra ruta (`/casos/...`, `/privacidad`...) redirige (308) a la constante `SITIO_PRINCIPAL` (`https://yellowdata.com.co`) más la misma ruta, para que los enlaces del Navbar y el Footer sigan funcionando. El host sale siempre de la constante, nunca de la petición ni de un parámetro; las rutas ambiguas (`//x`, `\x`, `%2F%2Fx`, `..`) van a la portada del sitio principal. Los `<Link>` prefetchean con `fetch()`, así que esas peticiones (cabecera `Sec-Fetch-Mode` distinta de `navigate`) reciben 204 en vez de la redirección: nada sale a otro dominio.
+- Cada respuesta HTML lleva una CSP con nonce por petición (`default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `object-src 'none'`, sin `'unsafe-inline'` en `script-src`), más `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`. `style-src-attr 'unsafe-inline'` es necesario solo para atributos `style=""` que renderizan React y framer-motion; los bloques `<style>` usan nonce. HSTS lo pone Caddy.
+- Para que el nonce funcione, todas las páginas se renderizan por petición (`app/layout.tsx` llama a `connection()` solo en este modo). Sin `AGRO_ONLY` el sitio sigue siendo estático y no cambia nada.
+
+La lógica de rutas y de la CSP es una función pura en `lib/agro/solo-agro.ts` (con pruebas Vitest); `proxy.ts` es el proxy de Next 16 (antes `middleware.ts`) que la aplica, y `next.config.ts` agrega la redirección de `/` y las cabeceras de los estáticos.
+
+```bash
+npm run build && npm run start                         # sitio completo (como en cPanel)
+AGRO_ONLY=1 npm run build && AGRO_ONLY=1 npm run start # solo agro
+npm run test:e2e:agro                                  # build + start con AGRO_ONLY=1 en el puerto 3461 y pruebas de rutas, CSP y demo
+docker build --build-arg AGRO_ONLY=1 -t yellowdata-agro:local .   # la imagen del Droplet
+```
+
+El despliegue (Droplet, Caddy, Cloudflare, retorno a la versión anterior) está en `deploy/agro/README.md`. `npm run test:e2e` y `npm run test:e2e:agro` reconstruyen `.next`: córrelos uno después del otro, no en paralelo.
+
+## Regenerar `package-lock.json` (ERR-002)
+
+`npm install` puede escribir en el lock solo los binarios opcionales de la plataforma actual (rolldown, `@next/swc-*`, lightningcss, `@tailwindcss/oxide-*`...) y entonces `npm ci` falla en Linux (CI). Para regenerarlo con todas las plataformas:
+
+```bash
+rm -rf node_modules package-lock.json && npm install
+node scripts/revisar-lockfile.mjs   # debe terminar con código 0
+npm ci                              # confirma que la instalación limpia funciona
+```
+
+En el día a día instala con `npm ci` (respeta el lock); usa `npm install` solo para cambiar dependencias y vuelve a correr el script. La CI ejecuta el script antes de `npm ci`.

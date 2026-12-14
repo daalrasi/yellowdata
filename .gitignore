@@ -24,3 +24,9 @@ __pycache__/
 
 # Sistema
 .DS_Store
+
+# Playwright
+test-results/
+playwright-report/
+playwright-report-agro/
+test-results-agro/

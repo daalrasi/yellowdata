@@ -13,6 +13,7 @@ from pathlib import Path
 
 from sb_asistente.config import EVAL_QUESTIONS  # carga .env (LANGSMITH_*)
 from sb_asistente.model.evaluation import load_questions
+from sb_asistente.proteccion_orjson import orjson_afectado
 
 NOMBRE = "sb-asistente-banco"
 
@@ -38,6 +39,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         print(f"{len(datos)} ejemplos para el dataset «{NOMBRE}»")
         return 0
+    if orjson_afectado():
+        # ERR-010: create_examples serializa listas con orjson.dumps; con avisos sin corrección no se sube.
+        print(
+            "No se sube el dataset: orjson 3.13.0 o menor tiene avisos sin versión corregida (ERR-010). "
+            "Usa --dry-run o espera a un orjson mayor que 3.13.0.",
+            file=sys.stderr,
+        )
+        return 1
     from langsmith import Client
 
     client = Client()

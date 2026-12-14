@@ -2,7 +2,7 @@
 
 > Lo que Yelo debe recordar entre sesiones. No es la bitácora de trabajo diario (esa está en
 > `bitacora.md`): aquí viven las decisiones, convenciones y estado que sobreviven al tiempo.
-> El detalle técnico vive en `docs/decisiones/` (ADR) y en **Engram**; este archivo es el índice
+> El detalle técnico vive en las specs de `openspec/`; los ADR y SPEC citados abajo son de antes de este repo. Este archivo es el índice
 > vivo.
 
 ## Identidad y alcance
@@ -15,13 +15,13 @@
 
 | Tema | Decisión | Dónde |
 |---|---|---|
-| Canal evaluado | WhatsApp por **OpenClaw** (QR), no la Cloud API de Meta | ADR-035 |
+| Canal | WhatsApp por **OpenClaw** (QR), no la Cloud API de Meta | ADR-035 |
 | Modelo en producción | DeepSeek primario + fallback | ADR-035 |
 | Estructura | MVC (`model/`, `controller/`, `view/`) | ADR-007 |
 | RAG | Híbrido BM25 + vectores (Qdrant) con citas | ADR-018 |
 | Privacidad | Perfil por `usuario_id` (hash), foto no se guarda, personas difuminadas | ADR-020 |
 | Atribución | Sin coautor de IA en commits | ADR-023 |
-| Embeddings | Local Ollama en dev; **Voyage en producción** (evitar `fake`) | ADR-018 / SPEC-069 |
+| Embeddings | **BM25 en producción (ERR-006); embeddings solo en desarrollo** (Ollama + Qdrant) | ADR-018 / SPEC-069 |
 
 ## Convenciones
 
@@ -34,12 +34,11 @@
 
 - Gateway OpenClaw vivo en el Droplet (loopback + token) y WhatsApp vinculado con la SIM nueva.
 - **20 tools** `@tool` implementadas (8 originales + 12 en `model/herramientas.py`).
-- Pendiente: MCP propio (SPEC-078), embeddings `voyage` en producción, t-SNE/UMAP, HITL y
+- Pendiente: MCP propio (SPEC-078), t-SNE/UMAP, HITL y
   `security audit`.
 
 ## Dónde busco la verdad
 
-1. `CONSTITUTION.md` — propósito, stack y reglas duras.
+1. `openspec/project.md` — propósito, arquitectura y reglas.
 2. `AGENTS.md` (raíz) — reglas para agentes.
-3. `docs/decisiones/ADR-*.md` — historial de decisiones.
-4. Engram — memoria del equipo entre sesiones.
+3. `openspec/` — specs con cada decisión y su estado.

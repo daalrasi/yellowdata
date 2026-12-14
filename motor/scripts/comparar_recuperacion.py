@@ -1,12 +1,12 @@
-"""Compara la recuperación de los cuatro métodos con la misma métrica (hit@k) y el mismo banco.
+"""Compara la recuperación de los métodos con la misma métrica (hit@k) y el mismo banco.
 
-Uso (requiere los índices: ``uv run sb rag indexar`` para Chroma y ``uv run sb index`` para Qdrant):
+Uso (requiere el índice de Qdrant: ``uv run sb index``):
 
     uv run python scripts/comparar_recuperacion.py -k 4 6 10
 
 Métodos:
 - **BM25**: solo la parte léxica del recuperador híbrido de Daniel (ADR-016).
-- **Híbrido Chroma**: BM25 + vectores (nomic-embed-text) combinados con RRF (ADR-016).
+- **Agente**: BM25 + Qdrant combinados con RRF (ADR-016), o solo BM25 si no hay índice.
 - **Qdrant denso**: solo vectores (embeddinggemma), el modo «rag» (ADR-018).
 - **Por palabras**: la búsqueda del modo «reducido» (ADR-006).
 
@@ -25,7 +25,6 @@ from sb_asistente.controller import assistant, experimentos
 from sb_asistente.controller.agente import recuperador_por_defecto
 from sb_asistente.model.evaluation import load_questions
 from sb_asistente.model.llm import keyword_search, knowledge
-from sb_asistente.model.rag import indice
 from sb_asistente.model.rag.evaluacion import ResultadoHit, evaluar_ranking, hit_at_k
 from sb_asistente.model.rag.fuentes import fragmentos_rag
 from sb_asistente.model.rag.hibrido import Fragmento, RecuperadorHibrido
@@ -87,10 +86,6 @@ def main() -> None:
         "Qdrant denso (modo rag)": RecuperadorQdrant(),
         "Por palabras (modo reducido)": RecuperadorPalabras(),
     }
-    try:
-        metodos["Híbrido BM25 + Chroma"] = RecuperadorHibrido(corpus, indice.abrir())
-    except indice.IndiceError:
-        print("(sin índice Chroma: uv run sb rag indexar)")
     resultados: dict[str, list[ResultadoHit]] = {
         nombre: [hit_at_k(r, preguntas, k) for k in args.k] for nombre, r in metodos.items()
     }

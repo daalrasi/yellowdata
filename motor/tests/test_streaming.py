@@ -53,9 +53,9 @@ def test_un_error_se_emite_como_evento(tmp_path):
     # Act
     eventos = list(agente.transmitir("hola", "id/invalido"))
     # Assert
-    assert eventos == [
-        {"tipo": "error", "detalle": "conversacion_id inválido (6 a 64 letras, números, - o _)."}
-    ]
+    assert [e["tipo"] for e in eventos] == ["error"]
+    assert eventos[0]["detalle"].startswith("No se pudo completar la respuesta; intenta de nuevo (ref: ")
+    assert "conversacion_id" not in eventos[0]["detalle"]
 
 
 def test_texto_parcial_saca_la_respuesta_del_json_incompleto():

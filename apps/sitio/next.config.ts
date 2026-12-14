@@ -1,12 +1,41 @@
 import type { NextConfig } from "next";
 import path from "path";
+import { CABECERAS_BASICAS, DESTINO_RAIZ, modoSoloAgro } from "./lib/agro/solo-agro";
 
 const nextConfig: NextConfig = {
-  // En Docker (Droplet) se compila en modo standalone: imagen pequeña con `node server.js`.
-  // En cPanel se sigue usando `next start`, por eso solo se activa con NEXT_STANDALONE=1.
+  // Dos formas de correr este mismo código (AGR-004, R9):
+  //  - El sitio completo sigue en cPanel con `next start` / `npm run cpanel`.
+  //  - La imagen Docker standalone (`NEXT_STANDALONE=1`, ver Dockerfile) la usa la Plataforma Agro en su
+  //    Droplet permanente, compilada y ejecutada con `AGRO_ONLY=1` para servir solo `/sectores/agro/**`.
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
+  // Rutas antiguas de la demo agro (AGR-003, R5). Lista fija con destinos relativos del propio sitio:
+  // ningún destino se toma de parámetros del navegador (SEC-005).
+  async redirects() {
+    return [
+      { source: "/apps/agro", destination: "/sectores/agro/plataforma", permanent: true },
+      { source: "/apps/agro/:path*", destination: "/sectores/agro/plataforma/:path*", permanent: true },
+      // AGRO_ONLY: la raíz lleva a la demo con un destino relativo fijo (proxy.ts no admite Location relativa).
+      ...(modoSoloAgro() ? [{ source: "/", destination: DESTINO_RAIZ, permanent: true }] : []),
+    ];
+  },
+  // Solo en AGRO_ONLY (el sitio de cPanel no cambia). La CSP con nonce se agrega en proxy.ts.
+  async headers() {
+    if (!modoSoloAgro()) return [];
+    return [
+      {
+        source: "/:path*",
+        headers: Object.entries(CABECERAS_BASICAS).map(([key, value]) => ({ key, value })),
+      },
+    ];
+  },
   turbopack: {
     root: path.join(__dirname),
+  },
+  // `next dev` no escribe instrucciones para agentes de IA en apps/sitio/AGENTS.md: en este repo viven en el
+  // AGENTS.md de la raíz. Las actualizaciones de seguridad las vigilan `npm audit` en la CI y Dependabot.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
   },
 };
 

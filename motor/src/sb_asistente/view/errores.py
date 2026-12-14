@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from sb_asistente.controller.fallos import sanear
 from sb_asistente.view.schemas import ErrorOut
 
 logger = logging.getLogger("sb.api")
@@ -52,7 +53,11 @@ async def _validacion(request: Request, exc: RequestValidationError) -> JSONResp
 
 
 async def _interno(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception("Error no controlado [%s] en %s", request_id(request), request.url.path, exc_info=exc)
+    ruta, rid = (
+        sanear(request.url.path),
+        sanear(request_id(request)),
+    )  # la ruta y la cabecera las envía el cliente
+    logger.exception("Error no controlado [%s] en %s", rid, ruta, exc_info=exc)
     return _respuesta(request, 500, "Error interno. Use el request_id para buscarlo en el log del servidor.")
 
 

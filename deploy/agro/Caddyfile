@@ -1,0 +1,58 @@
+# Proxy inverso de la Plataforma Agro · AGR-004 (R4, R6), SEC-009 R3.
+#   Internet ──▶ Cloudflare (proxy, SSL/TLS Full strict) ──443──▶ caddy ──▶ agro:3000
+#
+# DOMINIO llega como variable de entorno (agro.yellowdata.com.co). Caddy pide y renueva solo el
+# certificado de Let's Encrypt por el desafío HTTP-01 y redirige HTTP→HTTPS (ver README: «Full strict»).
+#
+# El origen solo habla con Cloudflare. actualizar-ips-cloudflare.sh genera, con los rangos oficiales,
+# dos archivos que se importan abajo:
+#   cloudflare-trusted.caddy  `trusted_proxies static ...`: {client_ip} es la IP real (CF-Connecting-IP)
+#   cloudflare-remoto.caddy   `@fuera_de_cloudflare not remote_ip ...`: la conexión NO viene de Cloudflare
+# El desafío ACME y la redirección HTTP→HTTPS los resuelve Caddy antes de estas rutas.
+#
+# Además, Authenticated Origin Pulls (mTLS): en el puerto 443 Caddy exige un certificado de cliente
+# firmado por la CA de origin-pull de Cloudflare (cloudflare-origin-pull-ca.pem, ver README). Quien
+# llegue a la IP del Droplet sin ese certificado no completa ni el handshake TLS. Las IP de Cloudflare
+# son compartidas por todos sus clientes: el mTLS (con la CA por zona, ver README) y el 403 por IP
+# se refuerzan entre sí. HTTP-01 va por el puerto 80, que no usa mTLS: la emisión del certificado
+# del origen no se ve afectada; primero se emite el certificado (Let's Encrypt → puerto 80) y solo
+# después se activa «Authenticated Origin Pulls» en Cloudflare.
+#
+# Cabeceras: la app (proxy.ts) envía la CSP con nonce, que cambia en cada petición, y Caddy NO la toca.
+# nosniff, Referrer-Policy y Permissions-Policy se envían iguales desde la app y desde aquí (mismos
+# valores: lib/agro/solo-agro.ts, lo comprueba una prueba). HSTS solo se pone aquí.
+{
+	servers {
+		import cloudflare-trusted.caddy
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+{$DOMINIO} {
+	import cloudflare-remoto.caddy
+
+	tls {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /etc/caddy/cloudflare-origin-pull-ca.pem
+		}
+	}
+
+	# Cualquier conexión directa a la IP del Droplet (que no pase por Cloudflare) recibe 403.
+	handle @fuera_de_cloudflare {
+		respond "Acceso denegado" 403
+	}
+
+	handle {
+		encode zstd gzip
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options "nosniff"
+			Referrer-Policy "strict-origin-when-cross-origin"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)"
+			-Server
+			-X-Powered-By
+		}
+		reverse_proxy agro:3000
+	}
+}

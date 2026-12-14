@@ -190,8 +190,13 @@ def crear_tool_datos(cargar: Callable[[], dict[str, pd.DataFrame]]) -> BaseTool:
         except FileNotFoundError:
             falta = {"error": "Faltan los datos. Ejecute: uv run sb reco generar"}
             return json.dumps(falta, ensure_ascii=False)
-        except (DatosError, ValidationError) as exc:
+        except (
+            DatosError
+        ) as exc:  # texto escrito por el motor (productos y líneas válidas), sin rutas ni datos del sistema
             return json.dumps({"error": str(exc)}, ensure_ascii=False)
+        except ValidationError as exc:  # sin el texto de pydantic (valores, versión, enlaces)
+            campos = ", ".join(sorted({".".join(map(str, e["loc"])) for e in exc.errors()}))
+            return json.dumps({"error": f"Parámetros inválidos: {campos}."}, ensure_ascii=False)
         return resultado.model_dump_json()
 
     return consultar_datos
