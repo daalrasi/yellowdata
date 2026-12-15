@@ -113,6 +113,7 @@ yellowdata/
 | ERR-009 | [Dependencias de la imagen del motor sin auditar](errores/ERR-009-dependencias-de-imagen-sin-auditar/spec.md) | Hecha | ERR-001, ERR-006 |
 | ERR-010 | [`orjson` vulnerable y sin versión corregida](errores/ERR-010-orjson-vulnerable-sin-correccion/spec.md) | Corregida con `meteorjson`, sin excepciones (falta T12: reemplazarlo antes del 2027-05-01) | ERR-001, ERR-009 |
 | ERR-011 | [`npm` vulnerable dentro de la imagen del sitio](errores/ERR-011-npm-vulnerable-en-imagen-del-sitio/spec.md) | Hecha (falta confirmar el pipeline de GitLab) | ERR-009, AGR-004 |
+| ERR-012 | [`npm install` de Hostinger borra `node_modules` del paquete](errores/ERR-012-npm-install-borra-el-paquete-en-hostinger/spec.md) | En curso (corregida; falta ver la CI del paquete en GitHub) | BASE-003 |
 
 ### Seguridad (aplica a todas las apps)
 | ID | Spec | Estado | Depende de |
