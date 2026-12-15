@@ -10,7 +10,7 @@ Un servidor con SSH por contraseña, puertos abiertos de más o un registro DNS 
 - **R2** **Contenedores** sin root, sistema de archivos de solo lectura donde se pueda, sin `--privileged` y con límites de memoria y CPU.
 - **R3** **Cloudflare** delante del sitio: WAF con reglas administradas, límite de peticiones y protección DDoS; el origen solo acepta tráfico de Cloudflare.
 - **R4** **Toma de subdominios:** «demo abajo» (BASE-005) borra el registro DNS antes de destruir la máquina; revisión periódica de registros que apunten a recursos inexistentes.
-- **R5** **Hosting compartido (cPanel):** acceso por SFTP con llave, sin FTP plano; el código de la app fuera de `public_html`; permisos mínimos en archivos.
+- **R5** **Hosting compartido (Hostinger para el sitio, cPanel para VikMaq):** cuenta con 2FA, sin integraciones de terceros con el repo ni la cuenta, acceso por SFTP con llave si se usa, sin FTP plano, y permisos mínimos en archivos.
 - **R6** Servicios internos (base de datos, Qdrant, MCP) nunca expuestos a internet.
 
 ## Criterios de aceptación

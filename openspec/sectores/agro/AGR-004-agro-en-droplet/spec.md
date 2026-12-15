@@ -3,7 +3,7 @@
 > Story points: **8** · Responsable: Daniel Silva · Depende de: AGR-003, BASE-002, BASE-004, SEC-009 · Estado del plan: **decidido (opción A)**
 
 ## Problema
-La Plataforma Agro hoy solo existe como demo estática dentro del sitio, que corre en cPanel. Para ofrecerla a operadores hace falta un lugar propio donde correr siempre, con su dirección, y que luego pueda crecer a marca blanca con usuarios reales. `project.md` hoy dice que el Droplet es solo para el motor durante demos agendadas, y eso no cubre una app que debe estar siempre arriba.
+La Plataforma Agro hoy solo existe como demo estática dentro del sitio, que corre en Hostinger (BASE-003). Para ofrecerla a operadores hace falta un lugar propio donde correr siempre, con su dirección, y que luego pueda crecer a marca blanca con usuarios reales. `project.md` hoy dice que el Droplet es solo para el motor durante demos agendadas, y eso no cubre una app que debe estar siempre arriba.
 
 ## Objetivo
 Publicar la Plataforma Agro en un Droplet permanente en `agro.yellowdata.com.co`: primero con la demo de datos sintéticos y luego como marca blanca para operadores. El sitio sigue en cPanel y su sección `/sectores/agro` sigue mostrando la demo.

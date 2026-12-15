@@ -18,7 +18,7 @@ yellowdata/
 
 ## Cómo funciona
 
-- **Modo local (siempre):** el sitio vive en cPanel y responde con la base pública de cada sector, sin LLM y sin costo.
+- **Modo local (siempre):** el sitio vive en Hostinger (Web App de Node.js) y responde con la base pública de cada sector, sin LLM y sin costo.
 - **Modo en vivo (por agenda):** durante una demo se enciende una máquina con el motor. El sitio detecta que la API responde (`/health`) y pasa a usar los agentes completos. Al terminar, la máquina se apaga y el sitio vuelve al modo local.
 
 ## Desarrollo local

@@ -33,7 +33,7 @@ yellowdata/
 ## Arquitectura
 | Pieza | Dónde vive | Cuándo corre |
 |---|---|---|
-| `apps/sitio` (Next.js) | Hosting cPanel de Colombia Hosting (`next start`, sitio completo) | Siempre |
+| `apps/sitio` (Next.js) | Hostinger Business, Web App de Node.js 22 (paquete standalone, sitio completo; BASE-003) | Siempre |
 | `motor/` (FastAPI + agentes del sector seguros) | Máquina temporal (Droplet) desde el Registry | Solo durante una demo agendada |
 | `sectores/<id>/sector.json` | Repo; la CI lo valida contra `sectores/sector.schema.json` y revisa que ningún sector importe a otro | En cada PR |
 | `compartido/` (futuro) | Repo; solo código usado por dos o más sectores (BASE-010 R4) | — |
@@ -53,7 +53,7 @@ yellowdata/
 - **GitHub primero.** GitLab es solo espejo para el pipeline de imágenes y el Registry.
 - Solo dos ramas permanentes: `main` y `develop`. Las ramas de trabajo se borran al fusionar.
 - Los commits, push y PR los hace Daniel. Sin coautoría de asistentes en los commits.
-- Ningún secreto en el repo: claves en GitHub Secrets, variables de GitLab o el panel de cPanel.
+- Ningún secreto en el repo: claves en GitHub Secrets, variables de GitLab o el panel de la Web App de Hostinger.
 - Cada cambio nace en una spec: `<área>/<ID>-nombre/` con `spec.md` (qué y por qué), `plan.md` (cómo) y `tasks.md` (checklist con responsable). Requisitos `R1…`, criterios `AC1…` y tareas `T1…` se numeran dentro de cada spec. Estados de tarea: `[ ]` por hacer, `[~]` haciendo, `[x]` hecha y verificada. El tablero de GitHub Projects «Yellowdata» se sincroniza desde los `tasks.md` con `node scripts/tablero.mjs <ID…>`.
 - Idioma: español.
 
@@ -71,7 +71,7 @@ yellowdata/
 |---|---|---|---|
 | BASE-001 | [Repo propio en GitHub](base/BASE-001-repo-propio/spec.md) | Hecha (falta T8, de Daniel) | — |
 | BASE-002 | [Espejo a GitLab y Registry](base/BASE-002-espejo-gitlab-registry/spec.md) | Hecha | BASE-001 |
-| BASE-003 | [Sitio en cPanel (modo local)](base/BASE-003-sitio-cpanel/spec.md) | En curso | BASE-001 |
+| BASE-003 | [Sitio en Hostinger (modo local)](base/BASE-003-sitio-cpanel/spec.md) | En curso (destino cambiado de cPanel a Hostinger el 2026-12-14; falta dejar un solo DNS y publicar) | BASE-001 |
 | BASE-004 | [DNS en Cloudflare](base/BASE-004-dns-cloudflare/spec.md) | Pendiente | — |
 | BASE-005 | [Demo en vivo agendada](base/BASE-005-demo-en-vivo/spec.md) | Pendiente | BASE-002, BASE-004 |
 | BASE-006 | [Explorar la última demo grabada](base/BASE-006-ultima-demo/spec.md) | Pendiente | BASE-005 |

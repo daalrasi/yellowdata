@@ -18,7 +18,7 @@ Que cada sector tenga sus propios componentes, su propio stack y su propia caden
 
 ## Estructura objetivo
 ```
-apps/sitio/            vitrina común (Next.js, cPanel): presenta los sectores y su modo local
+apps/sitio/            vitrina común (Next.js, Hostinger): presenta los sectores y su modo local
 sectores/<id>/         stack propio por sector; sector.json declara su stack
   seguros/motor/       hoy motor/
   agro/                plataforma (hoy en el sitio; AGR-003 y AGR-004)
