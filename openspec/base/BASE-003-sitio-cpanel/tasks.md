@@ -8,6 +8,6 @@
 - [ ] T6 Dejar solo los DNS de Hostinger en Colombia Hosting (Daniel)
 - [x] T7 Prueba automática del paquete: `node server.js` con Node 22, sin `.env` (asistente)
 - [ ] T8 Crear la Web App en el dominio temporal y subir el paquete (Daniel, con guía del asistente)
-- [ ] T9 Copia del sitio de Website Builder y paso de `yellowdata.com.co` a la Web App (Daniel)
+- [ ] T9 Copia del sitio de Website Builder y paso de `yellowdata.com.co` a la Web App, después de BASE-011 (Daniel)
 - [ ] T10 Verificar AC1–AC4 (Daniel y asistente)
 - [x] T11 Guía de despliegue del README: de cPanel a Hostinger Web App (asistente)

@@ -79,6 +79,7 @@ yellowdata/
 | BASE-008 | [Formato común de paquetes por sector](base/BASE-008-paquetes-por-sector/spec.md) | En curso (T1 lista) | SEG-001 |
 | BASE-009 | [Skills y agentes para construir sectores](base/BASE-009-skills-y-agentes/spec.md) | En curso | BASE-008, SEC-001 |
 | BASE-010 | [Componentes y stack propios por sector, con RAG compartido](base/BASE-010-componentes-por-sector/spec.md) | En curso (fases 1 y 2 hechas; fase 3 por decidir) | BASE-008, BASE-009 |
+| BASE-011 | [Rediseño completo de la marca y del sitio](base/BASE-011-rediseno-de-marca-y-sitio/spec.md) | Pendiente (bloquea BASE-003 T9) | BASE-003 |
 
 ### Seguros
 | ID | Spec | Estado | Depende de |

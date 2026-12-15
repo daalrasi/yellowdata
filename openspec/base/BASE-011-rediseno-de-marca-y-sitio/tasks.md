@@ -1,0 +1,17 @@
+# Tareas · BASE-011
+
+- [x] T1 Descargar las 40 fotos del sitio anterior con su inventario (`apps/sitio/recursos/fotos-sitio-anterior/CREDITOS.md`) (asistente, 2026-12-14)
+- [ ] T2 Inventario de contenido de las cinco secciones y hoja de contacto de fotos (asistente)
+- [ ] T3 Guía de marca: propósito, público, voz y 3 direcciones visuales (asistente)
+- [ ] T4 Elegir la dirección visual (Daniel)
+- [ ] T5 Logo nuevo en SVG con sus variantes, favicon e icono de Apple (asistente)
+- [ ] T6 Aprobar el logo (Daniel)
+- [ ] T7 Sistema de diseño: tokens y componentes base (asistente)
+- [ ] T8 Portada y páginas institucionales con textos nuevos y fotos elegidas (asistente)
+- [ ] T9 Aprobar los textos (Daniel)
+- [ ] T10 Tres elementos interactivos accesibles (asistente)
+- [ ] T11 Casos y sectores con la marca nueva, sin cambiar su lógica (asistente)
+- [ ] T12 Pruebas AC2–AC10 y revisión en el navegador integrado (asistente)
+- [ ] T13 Revisión con revisor-seguridad (asistente)
+- [ ] T14 Borrar las fotos sin usar y actualizar `CREDITOS.md` (asistente)
+- [ ] T15 Aprobación final, commit y push (Daniel)
