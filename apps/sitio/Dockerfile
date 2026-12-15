@@ -11,12 +11,12 @@
 # ERR-011 (SEC-003 R6): la base va fijada por el digest del índice multi-arquitectura (node 22 sobre Alpine).
 # Se repite en las tres etapas a propósito: Dependabot (docker, /apps/sitio) solo actualiza referencias
 # `imagen:etiqueta@sha256:...` escritas literalmente en cada FROM, no las que salen de un ARG.
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS build
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 ARG AGRO_ONLY=0
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_STANDALONE=1 AGRO_ONLY=${AGRO_ONLY}
@@ -24,7 +24,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS runtime
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runtime
 ARG AGRO_ONLY=0
 WORKDIR /app
 # ERR-011: la imagen final lleva solo lo que se ejecuta (`node server.js`). npm, npx, corepack y yarn sirven
