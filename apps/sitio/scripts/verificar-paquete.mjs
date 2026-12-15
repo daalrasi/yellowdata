@@ -3,10 +3,19 @@
  * Prueba automática del paquete que se sube a la Web App de Hostinger (BASE-003 T7, AC4, R3, R4, R7).
  *
  *   node scripts/verificar-paquete.mjs [carpeta] [--cualquier-plataforma] [--sin-arranque]
+ *       [--lock-proyecto <package-lock.json del proyecto>] [--manifiesto <yellowdata-sitio.manifiesto.txt>]
+ *
+ *   --lock-proyecto: `resolved` e `integrity` de cada paquete deben ser idénticos a los del lock del proyecto.
+ *   --manifiesto: compara archivo por archivo (sha256) con el manifiesto que generó el armado. Es un control
+ *   compensatorio: el standalone poda archivos de cada paquete, así que no se recalcula el hash del tarball.
+ *   Además, siempre: `resolved` solo del registro público de npm, `integrity` sha512, campos del lock de una
+ *   lista cerrada, rangos sin git/file/http, ningún paquete con script de instalación, `.npmrc` exactamente
+ *   `ignore-scripts=true`, y nada de enlaces ni carpetas con punto dentro de node_modules.
  *
  * Sobre la carpeta del paquete (por defecto `cpanel/`, la que arma `npm run cpanel`):
  *   1. Estructura: existe `server.js`; `package.json` con `start: node server.js` y sin scripts de
- *      build, install ni postinstall (el hosting no debe compilar ni instalar); ningún `.env*`, llave
+ *      build, install ni postinstall (el hosting no debe compilar); `dependencies` y `package-lock.json`
+ *      iguales a node_modules (Hostinger corre `npm install` y borraría lo no declarado); ningún `.env*`, llave
  *      privada ni archivo de credenciales. Lista cerrada en la raíz (server.js, package.json, .next,
  *      node_modules y public); sin .git*, pruebas ni comprimidos; y ningún enlace simbólico absoluto, roto
  *      o que salga de la raíz (los relativos internos se aceptan).
@@ -15,7 +24,8 @@
  *   3. Binarios nativos: solo de Linux x64 (o wasm32), que es el Hostinger. Un paquete armado en macOS trae
  *      `@img/sharp-darwin-arm64` y falla aquí. `--cualquier-plataforma` omite esta revisión (solo para
  *      probar un paquete armado en la máquina local).
- *   4. Arranque: copia el paquete a una carpeta temporal (la prueba no ensucia el paquete) y lo arranca
+ *   4. Arranque: copia el paquete a una carpeta temporal (la prueba no ensucia el paquete), corre en ella
+ *      `npm install --offline --no-audit --no-fund --ignore-scripts` (no debe cambiar nada) y la arranca
  *      con un entorno casi vacío (solo PORT, HOSTNAME y NODE_ENV: sin variables del proyecto, como una
  *      Web App recién creada) por `node server.js` y por `npm start`. Comprueba 200 en `/` y en
  *      `/casos/asistente-seguros`, que el chat local responde a «Tuve un siniestro» con la línea de
@@ -25,8 +35,21 @@
  * Salida: 0 si todo pasa; 1 con un mensaje por cada problema; 2 si la carpeta no existe.
  * Solo lee el paquete; el arranque ocurre en una copia temporal que se borra al terminar.
  */
-import { spawn } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import {
+  candidatasDelProyecto,
+  compararManifiesto,
+  dependenciasDePrimerNivel,
+  errorDeEntradaLock,
+  errorDeRango,
+  CAMPOS_LOCK_RAIZ_PERMITIDOS,
+  CAMPOS_LOCK_SUPERIOR_PERMITIDOS,
+  leerArbol,
+  nombreDeClave,
+  resolvedsDistintos,
+  resolverDependencia,
+} from "./arbol-paquete.mjs";
+import { closeSync, cpSync, existsSync, lstatSync, mkdtempSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -34,7 +57,10 @@ import { fileURLToPath } from "node:url";
 
 export const CARPETA_POR_DEFECTO = "cpanel";
 
-const MAX_BYTES_TEXTO = 8 * 1024 * 1024;
+/** Los archivos se escanean por bloques de este tamaño, con solape para los patrones que cruzan el corte. */
+const BLOQUE_BYTES = 4 * 1024 * 1024;
+const SOLAPE_BYTES = 16 * 1024;
+const CONTENIDO_NPMRC = "ignore-scripts=true";
 const EXTENSIONES_BINARIAS = new Set([".node", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".woff", ".woff2", ".ttf", ".otf", ".mp4", ".webm", ".wasm", ".zip", ".gz", ".br", ".pdf"]);
 
 /** Formas de llave conocidas. Ninguna debe aparecer en el paquete. */
@@ -54,7 +80,7 @@ const NOMBRES_PROHIBIDOS = [
   [/^\.env(\..*)?$/i, "archivo de entorno"],
   [/^(id_rsa|id_ed25519|id_ecdsa)$/, "llave SSH"],
   [/\.(pem|key|p12|pfx)$/i, "archivo de llave o certificado"],
-  [/^(credentials|\.npmrc|\.netrc|service-account.*\.json)$/i, "archivo de credenciales"],
+  [/^(credentials|\.netrc|service-account.*\.json)$/i, "archivo de credenciales"],
 ];
 
 /**
@@ -62,7 +88,7 @@ const NOMBRES_PROHIBIDOS = [
  * (`empaquetar-cpanel.mjs`: standalone de Next + .next/static + public). Cualquier otra cosa (.git, .github,
  * openspec, motor, .data, cpanel, salida, un zip...) llegó por error y no se sube.
  */
-export const RAIZ_PERMITIDA = new Set(["server.js", "package.json", ".next", "node_modules", "public"]);
+export const RAIZ_PERMITIDA = new Set(["server.js", "package.json", "package-lock.json", ".npmrc", ".next", "node_modules", "public"]);
 /** Dentro del paquete: repositorios, pruebas y comprimidos no son parte del sitio. */
 const NOMBRES_AJENOS = [
   [/^\.git(hub|lab|ignore|attributes|modules)?$/i, "carpeta o archivo de git"],
@@ -112,8 +138,129 @@ export function revisarEnlaces(raiz) {
   return errores;
 }
 
-/** Revisión 1: estructura, `package.json` y nombres de archivo. */
-export function revisarEstructura(raiz) {
+/**
+ * Hostinger corre `npm install` antes de arrancar. Si `dependencies` no es exactamente lo que hay en
+ * `node_modules`, npm borra lo no declarado (en el fallo real desapareció `next` y el sitio dio 503). Aquí:
+ * `dependencies` = paquetes de primer nivel de node_modules con su versión exacta, y existe un
+ * package-lock.json que describe el mismo árbol (mismas rutas y versiones, ni una más ni una menos).
+ */
+export function revisarDependencias(raiz, pkg, { lockProyecto = null } = {}) {
+  const errores = [];
+  const { paquetes, ilegibles, nombres, instalacion } = leerArbol(raiz);
+  for (const clave of ilegibles) errores.push(`${clave}: sin package.json legible con version`);
+  for (const n of nombres) errores.push(`${n}; el nombre debe coincidir con la carpeta (un paquete con otro nombre dentro de esa ruta)`);
+  for (const i of instalacion) errores.push(`${i}: script de instalación o compilación nativa; Hostinger lo ejecutaría con \`npm install\` (agrega una excepción con justificación en EXCEPCIONES_INSTALACION solo si es imprescindible)`);
+  const esperadas = dependenciasDePrimerNivel(paquetes);
+  const declaradas = pkg.dependencies ?? {};
+  for (const [nombre, version] of Object.entries(esperadas)) {
+    if (!(nombre in declaradas)) errores.push(`package.json: dependencies no declara "${nombre}" (${version}), que está en node_modules; \`npm install\` lo borraría`);
+    else if (declaradas[nombre] !== version) errores.push(`package.json: dependencies "${nombre}" es ${JSON.stringify(declaradas[nombre])} y node_modules trae la versión exacta ${version}`);
+  }
+  for (const nombre of Object.keys(declaradas)) {
+    if (!(nombre in esperadas)) errores.push(`package.json: dependencies declara "${nombre}", que no está en node_modules; \`npm install\` intentaría descargarlo`);
+  }
+
+  const rutaLock = path.join(raiz, "package-lock.json");
+  if (!existsSync(rutaLock)) return [...errores, "falta package-lock.json (sin él, `npm install` resolvería versiones nuevas y descargaría paquetes)"];
+  let lock;
+  try {
+    lock = JSON.parse(readFileSync(rutaLock, "utf8"));
+  } catch {
+    return [...errores, "package-lock.json no es JSON válido"];
+  }
+  if (lock.lockfileVersion !== 3 || typeof lock.packages !== "object" || lock.packages === null) return [...errores, "package-lock.json: se espera lockfileVersion 3 con `packages`"];
+  for (const campo of Object.keys(lock)) {
+    if (!CAMPOS_LOCK_SUPERIOR_PERMITIDOS.has(campo)) errores.push(`package-lock.json: campo "${campo}" no permitido`);
+  }
+  const raizLock = lock.packages[""] ?? {};
+  for (const campo of Object.keys(raizLock)) {
+    if (!CAMPOS_LOCK_RAIZ_PERMITIDOS.has(campo)) errores.push(`package-lock.json: la raíz tiene el campo "${campo}", no permitido`);
+  }
+  if (JSON.stringify(raizLock.dependencies ?? {}) !== JSON.stringify(declaradas)) errores.push("package-lock.json: las dependencies de la raíz no coinciden con las de package.json");
+  const candidatasProyecto = lockProyecto ? candidatasDelProyecto(lockProyecto) : null;
+  for (const [clave, { version }] of paquetes) {
+    const entrada = lock.packages[clave];
+    if (!entrada) {
+      errores.push(`package-lock.json: falta ${clave}`);
+      continue;
+    }
+    if (entrada.version !== version) {
+      errores.push(`package-lock.json: ${clave} es ${entrada.version} y node_modules trae ${version}`);
+      continue;
+    }
+    // Campos permitidos, `resolved` del registro público de npm con ese nombre y versión, `integrity` sha512.
+    errores.push(...errorDeEntradaLock(clave, entrada));
+    for (const campo of ["dependencies", "optionalDependencies"]) {
+      for (const [dep, rango] of Object.entries(entrada[campo] ?? {})) {
+        const destino = resolverDependencia(clave, dep, paquetes);
+        if (destino === null) errores.push(`package-lock.json: ${clave} declara ${campo} "${dep}", que no está instalado; \`npm install\` lo descargaría`);
+        else {
+          const problema = errorDeRango(rango, paquetes.get(destino).version);
+          if (problema) errores.push(`package-lock.json: ${clave} ${campo} "${dep}": ${problema}`);
+        }
+      }
+    }
+    // Contra el lock del proyecto: resolved e integrity idénticos a los de alguna entrada con ese nombre y versión.
+    if (candidatasProyecto) {
+      const candidatas = candidatasProyecto.get(`${nombreDeClave(clave)}@${version}`) ?? [];
+      if (!candidatas.some((c) => c.resolved === entrada.resolved && c.integrity === entrada.integrity))
+        errores.push(`package-lock.json: ${clave}@${version} no coincide con package-lock.json del proyecto (resolved o integrity distintos, o paquete ausente del lock del proyecto)`);
+    }
+  }
+  if (candidatasProyecto) {
+    for (const [id, entradas] of candidatasProyecto) {
+      const usadas = [...paquetes.values()].some((p) => `${p.name}@${p.version}` === id);
+      if (usadas && resolvedsDistintos(entradas).length > 1) errores.push(`package-lock.json del proyecto: ${id} tiene entradas ambiguas (distinto resolved)`);
+    }
+  }
+  for (const clave of Object.keys(lock.packages)) {
+    if (clave !== "" && !paquetes.has(clave)) errores.push(`package-lock.json: ${clave} no está en node_modules; \`npm install\` lo descargaría`);
+  }
+  return errores;
+}
+
+/**
+ * Simula el despliegue de Hostinger sobre la copia: `npm install --offline` no debe borrar, agregar ni
+ * cambiar nada (ni node_modules, ni package.json, ni package-lock.json), y `next` debe seguir ahí.
+ * `npm ci` no se prueba: borra node_modules y sin red ni caché no puede reinstalarlo; con el lock
+ * coherente (mismas versiones, resolved e integrity) instala el mismo árbol desde el registro.
+ */
+export function probarInstalacion(carpeta) {
+  const errores = [];
+  const foto = () => {
+    const { paquetes } = leerArbol(carpeta);
+    return JSON.stringify([...paquetes].sort(([a], [b]) => a.localeCompare(b)));
+  };
+  const antes = { tieneNext: existsSync(path.join(carpeta, "node_modules", "next", "package.json")), arbol: foto(), pkg: readFileSync(path.join(carpeta, "package.json"), "utf8"), lock: existsSync(path.join(carpeta, "package-lock.json")) ? readFileSync(path.join(carpeta, "package-lock.json"), "utf8") : null };
+  const r = spawnSync("npm", ["install", "--offline", "--no-audit", "--no-fund", "--ignore-scripts"], {
+    cwd: carpeta,
+    env: { PATH: `${path.dirname(process.execPath)}${path.delimiter}/usr/bin${path.delimiter}/bin`, HOME: carpeta, NODE_ENV: "production" },
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  if (r.status !== 0) errores.push(`npm install --offline falló (${r.status ?? r.error?.message}); Hostinger lo corre en cada despliegue:\n${String(r.stderr ?? "").trim().split("\n").slice(-8).join("\n")}`);
+  const despues = foto();
+  if (despues !== antes.arbol) {
+    const a = new Map(JSON.parse(antes.arbol));
+    const d = new Map(JSON.parse(despues));
+    const quitados = [...a.keys()].filter((k) => !d.has(k));
+    const nuevos = [...d.keys()].filter((k) => !a.has(k));
+    errores.push(`npm install cambió node_modules: ${quitados.length} paquete(s) borrados${quitados.length ? ` (${quitados.slice(0, 6).join(", ")})` : ""}, ${nuevos.length} agregados${nuevos.length ? ` (${nuevos.slice(0, 6).join(", ")})` : ""}`);
+  }
+  if (antes.tieneNext && !existsSync(path.join(carpeta, "node_modules", "next", "package.json"))) errores.push("tras `npm install` ya no existe node_modules/next (el sitio daría 503: Cannot find module 'next')");
+  // Se compara el contenido, no el formato: npm reescribe el JSON con su propia sangría.
+  const igual = (a, b) => JSON.stringify(JSON.parse(a)) === JSON.stringify(JSON.parse(b));
+  if (!igual(readFileSync(path.join(carpeta, "package.json"), "utf8"), antes.pkg)) errores.push("npm install modificó package.json");
+  if (antes.lock !== null && !igual(readFileSync(path.join(carpeta, "package-lock.json"), "utf8"), antes.lock)) errores.push("npm install modificó el contenido de package-lock.json");
+  return errores;
+}
+
+/**
+ * Revisión 1: estructura, `package.json` y nombres de archivo.
+ * @param {string} raiz
+ * @param {{ lockProyecto?: any }} [opciones] `lockProyecto`: el package-lock.json del proyecto ya leído
+ */
+export function revisarEstructura(raiz, { lockProyecto = null } = {}) {
   const errores = [];
   if (!existsSync(path.join(raiz, "server.js"))) errores.push("falta server.js (el archivo de entrada de la Web App): ¿se armó con `npm run cpanel`?");
 
@@ -132,11 +279,18 @@ export function revisarEstructura(raiz) {
       for (const nombre of SCRIPTS_PROHIBIDOS) {
         if (nombre in scripts) errores.push(`package.json: scripts.${nombre} no debe existir (el paquete va compilado: el hosting no compila ni instala)`);
       }
-      for (const campo of ["dependencies", "devDependencies", "optionalDependencies"]) {
-        if (pkg[campo] && Object.keys(pkg[campo]).length > 0) errores.push(`package.json: ${campo} debe estar vacío (todo va ya en node_modules del paquete; si no, el hosting intentaría instalarlo)`);
+      for (const campo of ["devDependencies", "optionalDependencies", "peerDependencies"]) {
+        if (pkg[campo] && Object.keys(pkg[campo]).length > 0) errores.push(`package.json: ${campo} debe estar vacío (solo \`dependencies\`, igual a node_modules)`);
       }
+      errores.push(...revisarDependencias(raiz, pkg, { lockProyecto }));
     }
   }
+
+  // .npmrc: el paquete lo lleva y su contenido es exactamente `ignore-scripts=true` (ningún paquete ejecuta
+  // código al instalarse). Cualquier otro .npmrc, en cualquier carpeta, puede traer registros o credenciales.
+  const rutaNpmrc = path.join(raiz, ".npmrc");
+  if (!existsSync(rutaNpmrc)) errores.push(`falta .npmrc con exactamente \`${CONTENIDO_NPMRC}\` (Hostinger corre \`npm install\` en cada despliegue)`);
+  else if (readFileSync(rutaNpmrc, "utf8").replace(/\n$/, "") !== CONTENIDO_NPMRC) errores.push(`.npmrc: su contenido debe ser exactamente \`${CONTENIDO_NPMRC}\``);
 
   for (const entrada of readdirSync(raiz)) {
     if (!RAIZ_PERMITIDA.has(entrada)) errores.push(`${entrada}: no es parte del paquete (la raíz solo admite: ${[...RAIZ_PERMITIDA].join(", ")}); no se sube`);
@@ -146,9 +300,20 @@ export function revisarEstructura(raiz) {
   recorrer(raiz, (rel, entrada) => {
     const nombre = entrada.name;
     // Los paquetes de node_modules traen sus propios .gitignore y pruebas: ahí solo se vigilan los comprimidos.
-    const dentro = rel.split("/").includes("node_modules");
+    const partes = rel.split("/");
+    const dentro = partes.includes("node_modules");
     for (const [patron, que] of dentro ? NOMBRES_AJENOS.slice(2) : NOMBRES_AJENOS) {
       if (patron.test(nombre)) errores.push(`${rel}: ${que}; no debe ir en el paquete`);
+    }
+    if (nombre === ".npmrc" && rel !== ".npmrc") errores.push(`${rel}: archivo .npmrc que no es el de la raíz; no debe ir en el paquete`);
+    // node_modules: sin enlaces simbólicos (salvo dentro de .bin), sin carpetas con punto (salvo .bin) y sin
+    // el .package-lock.json oculto que npm deja tras instalar (no es el lock que se verificó).
+    if (dentro && !partes.includes(".bin")) {
+      if (entrada.isSymbolicLink()) errores.push(`${rel}: enlace simbólico dentro de node_modules; no se admiten`);
+      const i = partes.length < 2 ? -1 : partes.lastIndexOf("node_modules", partes.length - 2);
+      const hijoDirecto = i !== -1 && (partes.length - 2 === i || (partes[i + 1].startsWith("@") && partes.length - 3 === i));
+      if (hijoDirecto && nombre.startsWith(".") && nombre !== ".bin" && (entrada.isDirectory() || entrada.isSymbolicLink())) errores.push(`${rel}: carpeta con punto dentro de node_modules; no se admiten (solo .bin)`);
+      if (hijoDirecto && nombre === ".package-lock.json") errores.push(`${rel}: lock oculto de npm; no debe ir en el paquete (no es el package-lock.json verificado)`);
     }
     for (const [patron, que] of NOMBRES_PROHIBIDOS) {
       if (patron.test(nombre)) {
@@ -160,16 +325,30 @@ export function revisarEstructura(raiz) {
   return errores;
 }
 
-/** Revisión 2: texto con forma de llave. */
+/** Revisión 2: texto con forma de llave. Todo archivo se escanea entero, por bloques con solape (sin tope de tamaño). */
 export function revisarSecretos(raiz) {
   const errores = [];
   recorrer(raiz, (rel, entrada, abs) => {
     if (!entrada.isFile() || EXTENSIONES_BINARIAS.has(path.extname(rel).toLowerCase())) return;
-    if (statSync(abs).size > MAX_BYTES_TEXTO) return;
-    const texto = readFileSync(abs, "latin1");
-    for (const [que, patron] of PATRONES_SECRETO) {
-      if (patron.test(texto)) errores.push(`${rel}: tiene forma de ${que}`);
+    const encontrados = new Set();
+    const fd = openSync(abs, "r");
+    try {
+      const buffer = Buffer.alloc(BLOQUE_BYTES + SOLAPE_BYTES);
+      let posicion = 0;
+      for (;;) {
+        const leidos = readSync(fd, buffer, 0, buffer.length, posicion);
+        if (leidos === 0) break;
+        const texto = buffer.toString("latin1", 0, leidos);
+        for (const [que, patron] of PATRONES_SECRETO) {
+          if (patron.test(texto)) encontrados.add(que);
+        }
+        if (leidos <= BLOQUE_BYTES) break; // era el último bloque
+        posicion += BLOQUE_BYTES; // el siguiente empieza SOLAPE_BYTES antes del final de este
+      }
+    } finally {
+      closeSync(fd);
     }
+    for (const que of encontrados) errores.push(`${rel}: tiene forma de ${que}`);
   });
   return errores;
 }
@@ -316,17 +495,43 @@ export async function probarArranque(carpeta, comando, { esperaMs = 45_000 } = {
   return errores;
 }
 
-/** Revisa un paquete: devuelve { codigo, errores }. */
-export async function verificarPaquete(carpeta, { cualquierPlataforma = false, arranque = true } = {}) {
+/**
+ * Revisa un paquete: devuelve { codigo, errores }.
+ * @param {string} carpeta
+ * @param {{ cualquierPlataforma?: boolean, arranque?: boolean, lockProyecto?: string | null, manifiesto?: string | null }} [opciones]
+ */
+export async function verificarPaquete(carpeta, { cualquierPlataforma = false, arranque = true, lockProyecto = null, manifiesto = null } = {}) {
   if (!existsSync(carpeta) || !lstatSync(carpeta).isDirectory()) return { codigo: 2, errores: [`no existe la carpeta del paquete: ${carpeta}`] };
   const raiz = realpathSync(carpeta);
-  const errores = [...revisarEstructura(raiz), ...revisarSecretos(raiz)];
+  const leerJson = (ruta, que) => {
+    try {
+      return { valor: JSON.parse(readFileSync(ruta, "utf8")) };
+    } catch (e) {
+      return { error: `no se pudo leer ${que} (${ruta}): ${e.message}` };
+    }
+  };
+  const errores = [];
+  let lockDelProyecto = null;
+  if (lockProyecto) {
+    const r = leerJson(lockProyecto, "el lock del proyecto");
+    if (r.error) return { codigo: 2, errores: [r.error] };
+    lockDelProyecto = r.valor;
+  }
+  errores.push(...revisarEstructura(raiz, { lockProyecto: lockDelProyecto }), ...revisarSecretos(raiz));
+  if (manifiesto) {
+    if (!existsSync(manifiesto)) return { codigo: 2, errores: [`no existe el manifiesto: ${manifiesto}`] };
+    errores.push(...compararManifiesto(raiz, readFileSync(manifiesto, "utf8")));
+  }
   if (!cualquierPlataforma) errores.push(...revisarBinarios(raiz));
   if (errores.length === 0 && arranque) {
     // Solo si lo estático pasó: arrancar un paquete con secretos o sin server.js no aporta nada.
     const copia = mkdtempSync(path.join(tmpdir(), "paquete-"));
     try {
       cpSync(raiz, copia, { recursive: true, verbatimSymlinks: true });
+      // Hostinger corre `npm install` antes de arrancar: se simula primero y se arranca el árbol resultante.
+      const instalacion = probarInstalacion(copia);
+      errores.push(...instalacion);
+      if (instalacion.length > 0) return { codigo: 1, errores };
       errores.push(...(await probarArranque(copia, ["node", "server.js"])));
       errores.push(...(await probarArranque(copia, ["npm", "start", "--silent"])));
     } finally {
@@ -338,10 +543,25 @@ export async function verificarPaquete(carpeta, { cualquierPlataforma = false, a
 
 async function main() {
   const args = process.argv.slice(2);
-  const carpeta = args.find((a) => !a.startsWith("--")) ?? CARPETA_POR_DEFECTO;
+  // Opciones con valor: --lock-proyecto <ruta> y --manifiesto <ruta>; el resto de lo que no empieza con -- es la carpeta.
+  const valor = (nombre) => {
+    const i = args.indexOf(nombre);
+    if (i === -1) return null;
+    const v = args[i + 1];
+    if (!v || v.startsWith("--")) {
+      console.error(`${nombre} necesita una ruta`);
+      process.exit(2);
+    }
+    return v;
+  };
+  const lockProyecto = valor("--lock-proyecto");
+  const manifiesto = valor("--manifiesto");
+  const carpeta = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--lock-proyecto" && args[i - 1] !== "--manifiesto") ?? CARPETA_POR_DEFECTO;
   const { codigo, errores } = await verificarPaquete(carpeta, {
     cualquierPlataforma: args.includes("--cualquier-plataforma"),
     arranque: !args.includes("--sin-arranque"),
+    lockProyecto,
+    manifiesto,
   });
   if (codigo === 0) console.log(`Paquete OK: ${carpeta}/ (estructura, secretos, binarios de Linux x64 y arranque con \`node server.js\` y \`npm start\`).`);
   else {

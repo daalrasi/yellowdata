@@ -1,23 +1,58 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { probarArranque, revisarBinarios, revisarEnlaces, revisarEstructura, revisarSecretos, verificarPaquete } from "./verificar-paquete.mjs";
+import { dependenciasDePrimerNivel, generarManifiesto, leerArbol, resolvedEsperado, resolverDependencia } from "./arbol-paquete.mjs";
+import { probarArranque, probarInstalacion, revisarBinarios, revisarEnlaces, revisarEstructura, revisarSecretos, verificarPaquete } from "./verificar-paquete.mjs";
 
 const script = join(import.meta.dirname, "verificar-paquete.mjs");
 const base = mkdtempSync(join(tmpdir(), "verif-paquete-"));
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 let n = 0;
-/** Paquete mínimo válido; `ajustes` lo modifica antes de usarlo. */
+const INTEGRITY = `sha512-${"A".repeat(86)}==`;
+/**
+ * Hace que package.json (dependencies) y package-lock.json describan exactamente node_modules, como el
+ * armado real: a los paquetes sin package.json les pone version 1.0.0.
+ */
+function sincronizar(dir: string, pkgExtra: Record<string, unknown> = {}) {
+  const nm = join(dir, "node_modules");
+  if (existsSync(nm)) {
+    for (const e of readdirSync(nm, { withFileTypes: true })) {
+      if (!e.isDirectory() || e.name.startsWith(".")) continue;
+      const nombres = e.name.startsWith("@") ? readdirSync(join(nm, e.name)).map((s) => `${e.name}/${s}`) : [e.name];
+      for (const nombre of nombres) {
+        const p = join(nm, nombre, "package.json");
+        if (!existsSync(p)) writeFileSync(p, JSON.stringify({ name: nombre, version: "1.0.0" }));
+      }
+    }
+  }
+  const { paquetes } = leerArbol(dir);
+  const dependencies = dependenciasDePrimerNivel(paquetes);
+  const pkg = { name: "x", version: "0.1.0", private: true, scripts: { start: "node server.js" }, dependencies, ...pkgExtra };
+  writeFileSync(join(dir, "package.json"), JSON.stringify(pkg));
+  writeFileSync(join(dir, ".npmrc"), "ignore-scripts=true\n");
+  const packages: Record<string, unknown> = { "": { name: "x", version: "0.1.0", dependencies } };
+  for (const [clave, { version }] of paquetes) {
+    const nombre = clave.slice(clave.lastIndexOf("node_modules/") + "node_modules/".length);
+    const entrada: Record<string, unknown> = { version, resolved: resolvedEsperado(nombre, version), integrity: INTEGRITY };
+    const declaradas = JSON.parse(readFileSync(join(dir, clave, "package.json"), "utf8")).dependencies ?? {};
+    const presentes = Object.fromEntries(Object.entries(declaradas).filter(([dep]) => resolverDependencia(clave, dep, paquetes) !== null));
+    if (Object.keys(presentes).length > 0) entrada.dependencies = presentes;
+    packages[clave] = entrada;
+  }
+  writeFileSync(join(dir, "package-lock.json"), JSON.stringify({ name: "x", version: "0.1.0", lockfileVersion: 3, requires: true, packages }));
+}
+
+/** Paquete mínimo válido (con package.json y lock coherentes con su node_modules); `ajustes` lo modifica antes. */
 function paquete(ajustes?: (dir: string) => void, pkg: Record<string, unknown> = {}) {
   const dir = join(base, `p${n++}`);
   mkdirSync(join(dir, ".next"), { recursive: true });
   writeFileSync(join(dir, "server.js"), "// servidor\n");
-  writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", private: true, scripts: { start: "node server.js" }, ...pkg }));
   ajustes?.(dir);
+  sincronizar(dir, pkg);
   return dir;
 }
 const escribir = (dir: string, ruta: string, texto: string) => {
@@ -53,9 +88,68 @@ describe("verificar-paquete (BASE-003 T7)", () => {
     expect(texto).toContain("scripts.postinstall no debe existir");
   });
 
-  it("falla si el package.json deja dependencias por instalar", () => {
-    const dir = paquete(undefined, { dependencies: { next: "16.5.0" } });
-    expect(revisarEstructura(dir).join("\n")).toContain("dependencies debe estar vacío");
+  describe("dependencies y package-lock.json coherentes con node_modules (503 en Hostinger)", () => {
+    const conNext = (d: string) => {
+      escribir(d, "node_modules/next/package.json", JSON.stringify({ name: "next", version: "16.5.0" }));
+      escribir(d, "node_modules/@swc/helpers/package.json", JSON.stringify({ name: "@swc/helpers", version: "0.5.24" }));
+      escribir(d, "node_modules/sharp/node_modules/semver/package.json", JSON.stringify({ name: "semver", version: "7.8.6" }));
+      escribir(d, "node_modules/sharp/package.json", JSON.stringify({ name: "sharp", version: "0.35.6", dependencies: { semver: "^7.8.6" } }));
+    };
+
+    it("acepta dependencies exactas (con ámbito y anidados) y un lock del mismo árbol", () => {
+      const dir = paquete(conNext);
+      expect(revisarEstructura(dir)).toEqual([]);
+      const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+      expect(pkg.dependencies).toEqual({ "@swc/helpers": "0.5.24", next: "16.5.0", sharp: "0.35.6" });
+    });
+
+    it("el package.json viejo, sin dependencias, falla: npm install borraría next", () => {
+      const dir = paquete(conNext);
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", private: true, scripts: { start: "node server.js" } }));
+      const texto = revisarEstructura(dir).join("\n");
+      expect(texto).toContain('dependencies no declara "next" (16.5.0)');
+      expect(texto).toContain('"@swc/helpers"');
+    });
+
+    it("falla con una versión distinta, una dependencia que no está instalada o sin lock", () => {
+      const v = paquete(conNext, { dependencies: { next: "^16.5.0", "@swc/helpers": "0.5.24", sharp: "0.35.6" } });
+      expect(revisarEstructura(v).join("\n")).toContain('"next" es "^16.5.0" y node_modules trae la versión exacta 16.5.0');
+      const extra = paquete(conNext, { dependencies: { next: "16.5.0", "@swc/helpers": "0.5.24", sharp: "0.35.6", postcss: "8.5.23" } });
+      expect(revisarEstructura(extra).join("\n")).toContain('declara "postcss", que no está en node_modules');
+      const sinLock = paquete(conNext);
+      rmSync(join(sinLock, "package-lock.json"));
+      expect(revisarEstructura(sinLock).join("\n")).toContain("falta package-lock.json");
+    });
+
+    it("falla con un lock que no es el mismo árbol (faltante, de otra versión, sobrante o con dependencias)", () => {
+      const dir = paquete(conNext);
+      const lock = JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
+      delete lock.packages["node_modules/@swc/helpers"];
+      lock.packages["node_modules/next"].version = "16.4.0";
+      lock.packages["node_modules/postcss"] = { version: "8.5.23", resolved: "x", integrity: "y" };
+      lock.packages["node_modules/sharp"].dependencies = { "@img/colour": "^1.1.0" };
+      writeFileSync(join(dir, "package-lock.json"), JSON.stringify(lock));
+      const texto = revisarEstructura(dir).join("\n");
+      expect(texto).toContain("falta node_modules/@swc/helpers");
+      expect(texto).toContain("node_modules/next es 16.4.0 y node_modules trae 16.5.0");
+      expect(texto).toContain("node_modules/postcss no está en node_modules");
+      expect(texto).toContain('node_modules/sharp declara dependencies "@img/colour", que no está instalado');
+    });
+
+    it("reproduce el fallo real: con el package.json viejo (sin dependencias) npm install borra next", () => {
+      const dir = paquete(conNext);
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x", private: true, scripts: { start: "node server.js" } }));
+      rmSync(join(dir, "package-lock.json"));
+      const errores = probarInstalacion(dir);
+      expect(errores.join("\n")).toContain("npm install cambió node_modules");
+      expect(errores.join("\n")).toContain("tras `npm install` ya no existe node_modules/next");
+    });
+
+    it("con dependencies y lock coherentes, npm install --offline no cambia nada", () => {
+      const dir = paquete(conNext);
+      expect(probarInstalacion(dir)).toEqual([]);
+      expect(existsSync(join(dir, "node_modules", "next", "package.json"))).toBe(true);
+    });
   });
 
   it("seguridad: falla con un .env sembrado, aunque esté dentro de una subcarpeta", () => {
@@ -102,7 +196,7 @@ describe("verificar-paquete (BASE-003 T7)", () => {
   });
 
   it("seguridad: lista cerrada en la raíz; rechaza lo que no produce el armado", () => {
-    const ajenos = [".git/config", ".github/workflows/x.yml", ".gitignore", "openspec/x.md", "motor/x.py", ".data/x.json", "cpanel/server.js", "salida/x.zip", "sitio.test.ts", ".npmrc", "copia.zip", "respaldo.tar.gz", "data/x.json"];
+    const ajenos = [".git/config", ".github/workflows/x.yml", ".gitignore", "openspec/x.md", "motor/x.py", ".data/x.json", "cpanel/server.js", "salida/x.zip", "sitio.test.ts", "node_modules/x/.npmrc", "copia.zip", "respaldo.tar.gz", "data/x.json"];
     for (const ruta of ajenos) {
       const dir = paquete((d) => escribir(d, ruta, "x"));
       expect(revisarEstructura(dir).length, ruta).toBeGreaterThan(0);
@@ -213,5 +307,193 @@ describe("verificar-paquete (BASE-003 T7)", () => {
     expect(texto).toContain("GET /casos/asistente-seguros dio 404");
     expect(texto).toContain("POST /api/asistente/chat dio 404");
     expect(texto).toContain("POST /api/chat sin OPENROUTER_API_KEY");
+  });
+});
+
+describe("verificar-paquete: origen del lock, scripts, nombres, enlaces, manifiesto y secretos grandes", () => {
+  const conPaquetes = (d: string) => {
+    escribir(d, "node_modules/next/package.json", JSON.stringify({ name: "next", version: "16.5.0" }));
+    escribir(d, "node_modules/@swc/helpers/package.json", JSON.stringify({ name: "@swc/helpers", version: "0.5.24" }));
+    escribir(d, "node_modules/sharp/package.json", JSON.stringify({ name: "sharp", version: "0.35.6", dependencies: { semver: "^7.8.6" } }));
+    escribir(d, "node_modules/sharp/node_modules/semver/package.json", JSON.stringify({ name: "semver", version: "7.8.6" }));
+  };
+  const lockDe = (dir: string) => JSON.parse(readFileSync(join(dir, "package-lock.json"), "utf8"));
+  const guardarLock = (dir: string, lock: unknown) => writeFileSync(join(dir, "package-lock.json"), JSON.stringify(lock));
+  const textoDe = (dir: string, opciones?: { lockProyecto?: unknown }) => revisarEstructura(dir, opciones).join("\n");
+
+  it("el paquete sano pasa, incluido contra el lock del proyecto", () => {
+    const dir = paquete(conPaquetes);
+    const proyecto = lockDe(dir);
+    expect(textoDe(dir, { lockProyecto: proyecto })).toBe("");
+  });
+
+  it("seguridad: resolved fuera del registro público o con otro nombre o versión", () => {
+    for (const resolved of [
+      "https://evil.example/next/-/next-16.5.0.tgz",
+      "http://registry.npmjs.org/next/-/next-16.5.0.tgz",
+      "git+https://github.com/x/next.git",
+      "https://registry.npmjs.org/otro/-/otro-16.5.0.tgz",
+      "https://registry.npmjs.org/next/-/next-16.4.0.tgz",
+      "file:../next",
+    ]) {
+      const dir = paquete(conPaquetes);
+      const lock = lockDe(dir);
+      lock.packages["node_modules/next"].resolved = resolved;
+      guardarLock(dir, lock);
+      expect(textoDe(dir), resolved).toContain("node_modules/next: resolved");
+    }
+  });
+
+  it("seguridad: integrity inválida (otro algoritmo, corta, sin relleno)", () => {
+    for (const integrity of ["sha1-AAAAAAAAAAAAAAAAAAAAAAAAAAA=", "sha512-AAAA", `sha512-${"A".repeat(86)}`, `sha512-${"A".repeat(85)}!==`, ""]) {
+      const dir = paquete(conPaquetes);
+      const lock = lockDe(dir);
+      lock.packages["node_modules/next"].integrity = integrity;
+      guardarLock(dir, lock);
+      expect(textoDe(dir), integrity).toContain("node_modules/next: integrity inválida");
+    }
+  });
+
+  it("seguridad: campos prohibidos en el lock (link, inBundle, bundleDependencies, hasInstallScript, otros)", () => {
+    for (const [campo, valor] of [["link", true], ["inBundle", true], ["bundleDependencies", ["x"]], ["hasInstallScript", true], ["bin", { next: "x" }], ["os", ["linux"]]] as const) {
+      const dir = paquete(conPaquetes);
+      const lock = lockDe(dir);
+      lock.packages["node_modules/next"][campo] = valor;
+      guardarLock(dir, lock);
+      expect(textoDe(dir), campo).toContain(`campo "${campo}" no permitido`);
+    }
+    const dir = paquete(conPaquetes);
+    const lock = lockDe(dir);
+    lock.extra = 1;
+    lock.packages[""].scripts = {};
+    guardarLock(dir, lock);
+    expect(textoDe(dir)).toContain('campo "extra" no permitido');
+    expect(textoDe(dir)).toContain('la raíz tiene el campo "scripts"');
+  });
+
+  it("seguridad: rangos de dependencia que salen del registro o que la versión no satisface", () => {
+    for (const rango of ["git+https://github.com/x/y.git", "github:x/y", "file:../x", "http://x/y.tgz", "npm:otro@1.0.0", "link:../x", "workspace:*", "x/y"]) {
+      const dir = paquete(conPaquetes);
+      const lock = lockDe(dir);
+      lock.packages["node_modules/sharp"].dependencies.semver = rango;
+      guardarLock(dir, lock);
+      expect(textoDe(dir), rango).toContain('node_modules/sharp dependencies "semver"');
+    }
+    const dir = paquete(conPaquetes);
+    const lock = lockDe(dir);
+    lock.packages["node_modules/sharp"].dependencies.semver = "^8.0.0";
+    guardarLock(dir, lock);
+    expect(textoDe(dir)).toContain("no satisface");
+  });
+
+  it("seguridad: resolved e integrity deben ser idénticos a los del lock del proyecto", () => {
+    const dir = paquete(conPaquetes);
+    const proyecto = lockDe(dir);
+    proyecto.packages["node_modules/next"].integrity = `sha512-${"B".repeat(86)}==`;
+    expect(textoDe(dir, { lockProyecto: proyecto })).toContain("node_modules/next@16.5.0 no coincide con package-lock.json del proyecto");
+    const sin = lockDe(dir);
+    delete sin.packages["node_modules/next"];
+    expect(textoDe(dir, { lockProyecto: sin })).toContain("no coincide con package-lock.json del proyecto");
+  });
+
+  it("seguridad: el lock del proyecto con entradas ambiguas (mismo nombre@versión, distinto resolved) se rechaza", () => {
+    const dir = paquete(conPaquetes);
+    const proyecto = lockDe(dir);
+    proyecto.packages["node_modules/otro/node_modules/next"] = { version: "16.5.0", resolved: "https://registry.npmjs.org/next/-/next-16.5.0.tgz?x=1", integrity: INTEGRITY };
+    expect(textoDe(dir, { lockProyecto: proyecto })).toContain("next@16.5.0 tiene entradas ambiguas");
+  });
+
+  it("seguridad: scripts de instalación o compilación nativa en cualquier profundidad", () => {
+    const casos: Array<[string, (d: string) => void]> = [
+      ["install", (d) => escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0", scripts: { install: "node a.js" } }))],
+      ["postinstall", (d) => escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0", scripts: { postinstall: "node a.js" } }))],
+      ["preinstall anidado", (d) => {
+        escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0" }));
+        escribir(d, "node_modules/x/node_modules/y/package.json", JSON.stringify({ name: "y", version: "1.0.0", scripts: { preinstall: "x" } }));
+      }],
+      ["binding.gyp", (d) => {
+        escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0" }));
+        escribir(d, "node_modules/x/binding.gyp", "{}");
+      }],
+      ["gypfile", (d) => escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0", gypfile: true }))],
+    ];
+    for (const [nombre, preparar] of casos) {
+      const dir = paquete(preparar);
+      expect(textoDe(dir), nombre).toContain("script de instalación o compilación nativa");
+    }
+    // un script que no es de instalación (p. ej. test) no cuenta
+    expect(textoDe(paquete((d) => escribir(d, "node_modules/x/package.json", JSON.stringify({ name: "x", version: "1.0.0", scripts: { test: "x" } }))))).toBe("");
+  });
+
+  it("seguridad: .npmrc con otro contenido, ausente o fuera de la raíz", () => {
+    for (const contenido of ["ignore-scripts=false\n", "registry=https://evil.example/\n", "ignore-scripts=true\nregistry=https://evil.example/\n", ""]) {
+      const dir = paquete();
+      writeFileSync(join(dir, ".npmrc"), contenido);
+      expect(textoDe(dir), contenido).toContain(".npmrc: su contenido debe ser exactamente");
+    }
+    const sin = paquete();
+    rmSync(join(sin, ".npmrc"));
+    expect(textoDe(sin)).toContain("falta .npmrc");
+    expect(textoDe(paquete((d) => escribir(d, "public/.npmrc", "ignore-scripts=true")))).toContain("public/.npmrc: archivo .npmrc que no es el de la raíz");
+  });
+
+  it("seguridad: el nombre del package.json debe coincidir con la carpeta", () => {
+    const dir = paquete(conPaquetes);
+    escribir(dir, "node_modules/next/package.json", JSON.stringify({ name: "otro-paquete", version: "16.5.0" }));
+    expect(textoDe(dir)).toContain('node_modules/next: su package.json dice "otro-paquete"');
+  });
+
+  it("seguridad: enlaces simbólicos, carpetas con punto y lock oculto dentro de node_modules", () => {
+    const conEnlace = paquete((d) => {
+      conPaquetes(d);
+      symlinkSync("../next", join(d, "node_modules", "sharp", "node_modules", "enlace"));
+    });
+    expect(textoDe(conEnlace)).toContain("node_modules/sharp/node_modules/enlace: enlace simbólico dentro de node_modules");
+    for (const ruta of ["node_modules/.cache/x.txt", "node_modules/next/.oculta/x.txt", "node_modules/@swc/.oculta/x.txt"]) {
+      if (ruta.includes("next/.oculta")) continue; // dentro de un paquete (no hijo directo de node_modules) no se vigila
+      const dir = paquete((d) => {
+        conPaquetes(d);
+        escribir(d, ruta, "x");
+      });
+      expect(textoDe(dir), ruta).toContain("carpeta con punto dentro de node_modules");
+    }
+    const oculto = paquete((d) => {
+      conPaquetes(d);
+      escribir(d, "node_modules/.package-lock.json", "{}");
+    });
+    expect(textoDe(oculto)).toContain("lock oculto de npm");
+    // .bin sí se admite
+    expect(textoDe(paquete((d) => { conPaquetes(d); escribir(d, "node_modules/.bin/next", "#!/bin/sh"); }))).toBe("");
+  });
+
+  it("seguridad: el manifiesto detecta un archivo alterado, agregado o borrado", async () => {
+    const dir = paquete(conPaquetes);
+    const manifiesto = join(base, `manifiesto-${n}.txt`);
+    writeFileSync(manifiesto, generarManifiesto(dir));
+    expect((await verificarPaquete(dir, { arranque: false, manifiesto })).errores).toEqual([]);
+    escribir(dir, "server.js", "// alterado\n");
+    escribir(dir, "public/nuevo.txt", "x");
+    rmSync(join(dir, "node_modules", "next", "package.json"));
+    const texto = (await verificarPaquete(dir, { arranque: false, manifiesto })).errores.join("\n");
+    expect(texto).toContain("server.js: su sha256 no coincide con el manifiesto");
+    expect(texto).toContain("public/nuevo.txt: no figura en el manifiesto");
+    expect(texto).toContain("node_modules/next/package.json: figura en el manifiesto y no está en el paquete");
+    // y como comando
+    const mal = spawnSync("node", [script, dir, "--sin-arranque", "--manifiesto", manifiesto]);
+    expect(mal.status).toBe(1);
+    expect(mal.stderr.toString()).toContain("su sha256 no coincide");
+  });
+
+  it("seguridad: encuentra un secreto pasados los 8 MB y uno que cruza el corte entre bloques", () => {
+    const BLOQUE = 4 * 1024 * 1024;
+    const secreto = `sk-or-v1-${"a1".repeat(20)}`;
+    const despues = paquete((d) => escribir(d, ".next/server/grande.js", `${"x".repeat(9 * 1024 * 1024)}\nconst k = "${secreto}";`));
+    expect(revisarSecretos(despues).join("\n")).toContain("grande.js: tiene forma de llave de OpenRouter");
+    // el secreto empieza 10 bytes antes del corte: solo lo ve el solape
+    const cruza = paquete((d) => escribir(d, ".next/server/corte.js", `${"x".repeat(BLOQUE - 10)}${secreto}${"x".repeat(1000)}`));
+    expect(revisarSecretos(cruza).join("\n")).toContain("corte.js: tiene forma de llave de OpenRouter");
+    // y un archivo grande sin secretos pasa
+    const limpio = paquete((d) => escribir(d, ".next/server/limpio.js", "x".repeat(9 * 1024 * 1024)));
+    expect(revisarSecretos(limpio)).toEqual([]);
   });
 });

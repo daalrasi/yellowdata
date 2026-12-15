@@ -67,32 +67,41 @@ shasum -a 256 yellowdata-sitio.zip   # debe ser igual al del log de la corrida
 **Opción B: en local con Docker amd64** (desde `apps/sitio/`; en un Mac con Apple Silicon corre emulado, tarda unos minutos):
 
 ```bash
-rm -rf cpanel && mkdir cpanel
+rm -rf cpanel salida && mkdir cpanel salida
 docker run --rm --platform linux/amd64 \
-  -v "$PWD":/src:ro -v "$PWD/cpanel":/salida -w /app node:22-bookworm-slim \
-  bash -c 'tar -C /src --exclude=./node_modules --exclude=./.next --exclude=./cpanel --exclude='./.env*' -cf - . | tar -xf - \
-    && npm ci --no-audit --no-fund && npm run cpanel && node scripts/verificar-paquete.mjs cpanel \
-    && cp -a cpanel/. /salida/'
-(cd cpanel && zip -qr -X ../yellowdata-sitio.zip .)
+  -v "$PWD":/src:ro -v "$PWD/cpanel":/paquete -v "$PWD/salida":/salida -w /app node:22-bookworm-slim \
+  bash -c 'tar -C /src --exclude=./node_modules --exclude=./.next --exclude=./cpanel --exclude=./salida --exclude="./.env*" -cf - . | tar -xf - \
+    && npm ci --no-audit --no-fund && npm run cpanel \
+    && node scripts/verificar-paquete.mjs cpanel --lock-proyecto package-lock.json --manifiesto yellowdata-sitio.manifiesto.txt \
+    && cp -a cpanel/. /paquete/ && cp yellowdata-sitio.manifiesto.txt /salida/'
+(cd cpanel && zip -qry -X ../yellowdata-sitio.zip .)
+shasum -a 256 yellowdata-sitio.zip
 ```
 
-Eso deja `yellowdata-sitio.zip` en `apps/sitio/`, con `server.js` en la raíz del zip. (`npm run cpanel` y su alias `npm run hostinger` también existen para armar el paquete en una máquina Linux x64; el nombre `cpanel/` de la carpeta viene del primer destino.)
+Eso deja `yellowdata-sitio.zip` en `apps/sitio/`, con `server.js` en la raíz del zip, y `salida/yellowdata-sitio.manifiesto.txt` (el sha256 de cada archivo; va **fuera** del zip). Ambos están ignorados por git. (`npm run cpanel` y su alias `npm run hostinger` también existen para armar el paquete en una máquina Linux x64; el nombre `cpanel/` de la carpeta viene del primer destino.)
 
-El paquete lleva su propio `package.json` con `start` = `node server.js`, sin `build`, `postinstall` ni dependencias que instalar, así que `node server.js` y `npm start` arrancan igual. El `package.json` del proyecto no se toca.
+El paquete lleva su propio `package.json` con `start` = `node server.js` y sin `build` ni `postinstall`, así que `node server.js` y `npm start` arrancan igual. **Hostinger ejecuta la instalación (`npm install`) en cada despliegue, antes de arrancar.** Por eso ese `package.json` declara en `dependencies`, con versión exacta, justo los paquetes de primer nivel que ya trae `node_modules`, y el paquete incluye un `package-lock.json` del mismo árbol (versión, URL e integridad salen del lock del proyecto; de cada paquete solo constan las dependencias instaladas). Así `npm install` no borra, agrega ni cambia nada. Si el `package.json` no declarara lo instalado, npm borraría `node_modules` como paquetes sobrantes y el sitio daría 503 con `Cannot find module 'next'`. El `package.json` del proyecto no se toca.
+
+**`.npmrc` del paquete y `npm ci`.** El paquete lleva un `.npmrc` cuyo contenido es exactamente `ignore-scripts=true`: ningún paquete puede ejecutar código al instalarse (la prueba además exige que ninguno defina `preinstall`, `install` ni `postinstall`, ni traiga `binding.gyp`). Un `.npmrc` con otro contenido, o en otra carpeta, hace fallar la prueba. **Hostinger no debe usar `npm ci`:** borra `node_modules` y lo reinstala completo desde el registro, con los archivos que el standalone había podado. Usa `npm install` (el paquete ya está instalado y no cambia).
+
+**Riesgo residual (hash del tarball).** El standalone de Next poda archivos de cada paquete, así que no se puede recalcular el hash del tarball de npm de lo que hay en `node_modules` y compararlo con `integrity`. Como control compensatorio, el armado genera `yellowdata-sitio.manifiesto.txt` con el sha256 de cada archivo, fuera del zip, y la prueba lo compara archivo por archivo (`--manifiesto`). El manifiesto detecta que el paquete cambió después del armado, no que el armado partiera de un paquete de npm alterado: eso lo cubren el lock del proyecto (`--lock-proyecto`), `npm audit` y Dependabot en la CI. En la CI el manifiesto se sube junto al zip.
 
 ### 2. La prueba del paquete
 
 ```bash
 npm run paquete:verificar            # revisa cpanel/
-node scripts/verificar-paquete.mjs <carpeta> [--cualquier-plataforma] [--sin-arranque]
+node scripts/verificar-paquete.mjs <carpeta> [--cualquier-plataforma] [--sin-arranque] \
+  [--lock-proyecto package-lock.json] [--manifiesto yellowdata-sitio.manifiesto.txt]
 ```
 
-Comprueba que exista `server.js`, que `start` sea `node server.js` y que no haya scripts de build ni `postinstall`; que en la raíz solo haya `server.js`, `package.json`, `.next`, `node_modules` y `public` (sin `.git*`, pruebas ni comprimidos); que no haya enlaces simbólicos absolutos, rotos o que salgan del paquete; que no haya ningún `.env*`, llave privada ni texto con forma de llave; que los binarios nativos sean solo de Linux x64; y arranca una copia con un entorno casi vacío (solo `PORT`, `HOSTNAME` y `NODE_ENV`) por `node server.js` y por `npm start`: `/` y `/casos/asistente-seguros` dan 200, «Tuve un siniestro» responde en modo local con la línea de emergencias primero y `/api/chat` responde sin `OPENROUTER_API_KEY`. Falla con un mensaje por cada problema. `--cualquier-plataforma` sirve solo para revisar un paquete armado en tu máquina; no lo subas.
+Además de lo siguiente, el `resolved` de cada paquete del lock debe ser el del registro público (`https://registry.npmjs.org/<nombre>/-/<base>-<versión>.tgz`), `integrity` debe ser `sha512`, el lock solo admite una lista cerrada de campos (nada de `link`, `inBundle`, `hasInstallScript`...), los rangos de dependencia no pueden ser `git`, `file:`, `http`, `npm:`, `link:` ni `workspace:` y la versión instalada debe satisfacerlos, el `name` de cada `package.json` debe coincidir con su carpeta, y `node_modules` no puede tener enlaces simbólicos, carpetas con punto (salvo `.bin`) ni el `.package-lock.json` oculto de npm. Con `--lock-proyecto`, `resolved` e `integrity` deben ser idénticos a los del lock del proyecto; si ese lock tiene entradas ambiguas (mismo nombre y versión, distinto `resolved`), falla.
+
+Comprueba que exista `server.js`, que `start` sea `node server.js` y que no haya scripts de build ni `postinstall`; que `dependencies` y `package-lock.json` coincidan exactamente con `node_modules` (paquetes, versiones y anidados), y que `npm install --offline --ignore-scripts` sobre la copia no cambie nada y deje `next` en su sitio (`npm ci` no se prueba sin red: borra `node_modules` y lo reinstala desde el registro; con el lock coherente instala el mismo árbol); que en la raíz solo haya `server.js`, `package.json`, `package-lock.json`, `.next`, `node_modules` y `public` (sin `.git*`, pruebas ni comprimidos); que no haya enlaces simbólicos absolutos, rotos o que salgan del paquete; que no haya ningún `.env*`, llave privada ni texto con forma de llave; que los binarios nativos sean solo de Linux x64; y arranca una copia con un entorno casi vacío (solo `PORT`, `HOSTNAME` y `NODE_ENV`) por `node server.js` y por `npm start`: `/` y `/casos/asistente-seguros` dan 200, «Tuve un siniestro» responde en modo local con la línea de emergencias primero y `/api/chat` responde sin `OPENROUTER_API_KEY`. Falla con un mensaje por cada problema. `--cualquier-plataforma` sirve solo para revisar un paquete armado en tu máquina; no lo subas.
 
 ### 3. Subirlo a Hostinger
 
 1. hPanel → **Sitios web** → **Web Apps** → **Añadir sitio web** y sube `yellowdata-sitio.zip` (sin conectar GitHub ni GitLab, y sin el agente de codificación de Hostinger: BASE-003 R6).
-2. **Node.js 22.x**. **Comando de compilación: ninguno** (el sitio ya va compilado). **Archivo de entrada: `server.js`**.
+2. **Node.js 22.x**. **Gestor de paquetes: `npm`** (Hostinger propone `bun` por defecto: cámbialo; el paquete lleva `package-lock.json` de npm). Hostinger ejecuta la instalación en cada despliegue. **Comando de compilación: ninguno** (el sitio ya va compilado). **Archivo de entrada: `server.js`**.
 3. **Variables de entorno solo en el panel de la Web App**, nunca en el archivo subido. Ninguna es obligatoria: sin ellas el sitio queda en modo local. Opcionales: `ASSISTANT_API_URL` (API en vivo), `OPENROUTER_API_KEY` y `OPENROUTER_MODEL` (el bot «Paso a paso»).
    > **Advertencia: no pongas `OPENROUTER_API_KEY` en el panel todavía.** `/api/chat` aún no tiene límite de uso por IP ni comprobación de `Origin` (pendiente, ya existía): con la clave puesta, cualquiera podría gastar tu saldo de OpenRouter. Sin la clave responde en modo local, sin costo. Ponla solo cuando esos dos controles estén implementados.
 4. Pruébalo primero en el **dominio temporal** que da Hostinger (`/`, `/casos/asistente-seguros` con «Modo local» y sin errores en consola). Solo después asigna `yellowdata.com.co`, con copia previa del sitio de Website Builder.

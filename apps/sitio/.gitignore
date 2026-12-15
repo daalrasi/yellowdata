@@ -47,4 +47,5 @@ next-env.d.ts
 # paquete para subir a Hostinger (npm run cpanel) y su zip (ver README)
 /cpanel/
 /yellowdata-sitio.zip
+/yellowdata-sitio.manifiesto.txt
 /salida/

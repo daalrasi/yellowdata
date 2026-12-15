@@ -55,12 +55,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       # Compila en modo standalone y deja apps/sitio/cpanel/ (el nombre viene del primer destino, cPanel)
       - run: npm run cpanel
-      # Falla con un mensaje por problema; no sigue si el paquete no pasa
-      - run: node scripts/verificar-paquete.mjs cpanel
+      # Falla con un mensaje por problema; no sigue si el paquete no pasa. resolved e integrity del lock del
+      # paquete deben ser idénticos a los del lock del proyecto, y el manifiesto (sha256 de cada archivo, que
+      # genera el armado) debe coincidir archivo por archivo.
+      - run: node scripts/verificar-paquete.mjs cpanel --lock-proyecto package-lock.json --manifiesto yellowdata-sitio.manifiesto.txt
       - name: Comprimir y calcular el sha256
         run: |
           set -euo pipefail
           mkdir -p salida
+          cp yellowdata-sitio.manifiesto.txt salida/
           # -y guarda los enlaces simbólicos como enlaces (no sigue su destino); verificar-paquete.mjs ya
           # rechazó los absolutos y los que salen de la carpeta, y el armado no deja ninguno.
           (cd cpanel && zip -qry -X ../salida/yellowdata-sitio.zip .)
@@ -74,7 +77,7 @@ jobs:
           rm -rf "$destino"
           mkdir -p "$destino"
           unzip -q salida/yellowdata-sitio.zip -d "$destino"
-          node scripts/verificar-paquete.mjs "$destino"
+          node scripts/verificar-paquete.mjs "$destino" --lock-proyecto package-lock.json --manifiesto salida/yellowdata-sitio.manifiesto.txt
       # Solo el zip armado en main se publica como artefacto; en PR y en otras ramas se arma y se verifica,
       # pero no se sube (nadie debe descargar ni subir a Hostinger un paquete que no viene de main).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -84,5 +87,6 @@ jobs:
           path: |
             apps/sitio/salida/yellowdata-sitio.zip
             apps/sitio/salida/yellowdata-sitio.zip.sha256
+            apps/sitio/salida/yellowdata-sitio.manifiesto.txt
           if-no-files-found: error
           retention-days: 14
