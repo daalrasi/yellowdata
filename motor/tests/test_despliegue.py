@@ -408,6 +408,7 @@ WORKFLOWS_DE_IMAGEN = [
     RAIZ.parent / ".github" / "workflows" / "motor-imagen.yml",
     RAIZ.parent / ".github" / "workflows" / "agro-imagen.yml",
     RAIZ.parent / ".github" / "workflows" / "ci.yml",  # BASE-010 fase 2: también por SHA y sin inyección
+    RAIZ.parent / ".github" / "workflows" / "sitio-paquete.yml",  # BASE-003 T7: paquete de Hostinger
 ]
 
 

@@ -50,16 +50,54 @@ Para regenerar el corpus desde los fragmentos gold de la API:
 node scripts/corpus-desde-gold.mjs <ruta>/data/gold/chunks.jsonl seguros
 ```
 
-## Despliegue en cPanel
+## Despliegue en Hostinger (Web App de Node.js)
+
+El sitio se sube **ya compilado** (BASE-003): un `.zip` con `server.js` y sus dependencias mínimas. Hostinger no compila ni instala nada. Hostinger corre Linux x86-64: un paquete armado en macOS trae binarios de otra plataforma (`@img/sharp-darwin-arm64`) y falla, y la prueba del paquete lo rechaza.
+
+### 1. Conseguir el paquete
+
+**Opción A, la recomendada: el artefacto de la CI.** El workflow `Paquete del sitio (Hostinger)` (`.github/workflows/sitio-paquete.yml`) lo arma en `ubuntu-latest` con Node 22, corre la prueba del paquete y verifica además el zip ya descomprimido, e imprime en el log el `sha256` de `yellowdata-sitio.zip`. **El artefacto `yellowdata-sitio` (`yellowdata-sitio.zip` y su `.sha256`) solo se sube cuando la corrida es de `main`** (push a `main` o *Run workflow* con la rama `main`); en un PR o en otra rama el paquete se arma y se verifica, pero no se sube. **Nunca subas a Hostinger un zip que no venga de `main`.**
+
+Descarga el artefacto, descomprime el contenedor que baja GitHub y compara el hash **con el que imprime el log de esa corrida** (paso «Comprimir y calcular el sha256»), no solo con el `.sha256` que viene dentro del artefacto: así un artefacto cambiado después no pasa:
 
 ```bash
-npm run cpanel   # compila en modo standalone y arma la carpeta cpanel/
+shasum -a 256 yellowdata-sitio.zip   # debe ser igual al del log de la corrida
 ```
 
-1. Sube el contenido de `cpanel/` a una carpeta fuera de `public_html` (por ejemplo `yellowdata-app`).
-2. En cPanel → **Setup Node.js App** → Create Application: Application root = esa carpeta, Application URL = el dominio, Application startup file = `server.js`.
-3. Variables de entorno en esa misma pantalla, nunca en archivos subidos. Ninguna es obligatoria; sin ellas el sitio queda en modo local.
-4. **Start App**. No ejecutes `npm install` ni `npm run build` en el servidor.
+**Opción B: en local con Docker amd64** (desde `apps/sitio/`; en un Mac con Apple Silicon corre emulado, tarda unos minutos):
+
+```bash
+rm -rf cpanel && mkdir cpanel
+docker run --rm --platform linux/amd64 \
+  -v "$PWD":/src:ro -v "$PWD/cpanel":/salida -w /app node:22-bookworm-slim \
+  bash -c 'tar -C /src --exclude=./node_modules --exclude=./.next --exclude=./cpanel --exclude='./.env*' -cf - . | tar -xf - \
+    && npm ci --no-audit --no-fund && npm run cpanel && node scripts/verificar-paquete.mjs cpanel \
+    && cp -a cpanel/. /salida/'
+(cd cpanel && zip -qr -X ../yellowdata-sitio.zip .)
+```
+
+Eso deja `yellowdata-sitio.zip` en `apps/sitio/`, con `server.js` en la raíz del zip. (`npm run cpanel` y su alias `npm run hostinger` también existen para armar el paquete en una máquina Linux x64; el nombre `cpanel/` de la carpeta viene del primer destino.)
+
+El paquete lleva su propio `package.json` con `start` = `node server.js`, sin `build`, `postinstall` ni dependencias que instalar, así que `node server.js` y `npm start` arrancan igual. El `package.json` del proyecto no se toca.
+
+### 2. La prueba del paquete
+
+```bash
+npm run paquete:verificar            # revisa cpanel/
+node scripts/verificar-paquete.mjs <carpeta> [--cualquier-plataforma] [--sin-arranque]
+```
+
+Comprueba que exista `server.js`, que `start` sea `node server.js` y que no haya scripts de build ni `postinstall`; que en la raíz solo haya `server.js`, `package.json`, `.next`, `node_modules` y `public` (sin `.git*`, pruebas ni comprimidos); que no haya enlaces simbólicos absolutos, rotos o que salgan del paquete; que no haya ningún `.env*`, llave privada ni texto con forma de llave; que los binarios nativos sean solo de Linux x64; y arranca una copia con un entorno casi vacío (solo `PORT`, `HOSTNAME` y `NODE_ENV`) por `node server.js` y por `npm start`: `/` y `/casos/asistente-seguros` dan 200, «Tuve un siniestro» responde en modo local con la línea de emergencias primero y `/api/chat` responde sin `OPENROUTER_API_KEY`. Falla con un mensaje por cada problema. `--cualquier-plataforma` sirve solo para revisar un paquete armado en tu máquina; no lo subas.
+
+### 3. Subirlo a Hostinger
+
+1. hPanel → **Sitios web** → **Web Apps** → **Añadir sitio web** y sube `yellowdata-sitio.zip` (sin conectar GitHub ni GitLab, y sin el agente de codificación de Hostinger: BASE-003 R6).
+2. **Node.js 22.x**. **Comando de compilación: ninguno** (el sitio ya va compilado). **Archivo de entrada: `server.js`**.
+3. **Variables de entorno solo en el panel de la Web App**, nunca en el archivo subido. Ninguna es obligatoria: sin ellas el sitio queda en modo local. Opcionales: `ASSISTANT_API_URL` (API en vivo), `OPENROUTER_API_KEY` y `OPENROUTER_MODEL` (el bot «Paso a paso»).
+   > **Advertencia: no pongas `OPENROUTER_API_KEY` en el panel todavía.** `/api/chat` aún no tiene límite de uso por IP ni comprobación de `Origin` (pendiente, ya existía): con la clave puesta, cualquiera podría gastar tu saldo de OpenRouter. Sin la clave responde en modo local, sin costo. Ponla solo cuando esos dos controles estén implementados.
+4. Pruébalo primero en el **dominio temporal** que da Hostinger (`/`, `/casos/asistente-seguros` con «Modo local» y sin errores en consola). Solo después asigna `yellowdata.com.co`, con copia previa del sitio de Website Builder.
+
+El servidor escribe su caché de imágenes en `.next/cache`: esa carpeta debe poder crearse o escribirse (en Hostinger lo es). Con la carpeta del sitio en solo lectura, `/_next/image` da error (`ENOENT`).
 
 ## Modo `AGRO_ONLY` (Plataforma Agro en su Droplet, AGR-004)
 
@@ -67,7 +105,7 @@ La misma base de código tiene dos formas de correr:
 
 | | Sitio completo | Plataforma Agro |
 |---|---|---|
-| Dónde | cPanel, `next start` / `npm run cpanel` | Droplet permanente, imagen Docker (`Dockerfile`) |
+| Dónde | Hostinger (Web App), `next start` / `npm run cpanel` | Droplet permanente, imagen Docker (`Dockerfile`) |
 | Variable | ninguna | `AGRO_ONLY=1` **al compilar y al ejecutar** |
 | Rutas | todas | solo `/sectores/agro/**` y los estáticos de Next |
 
@@ -82,7 +120,7 @@ Con `AGRO_ONLY=1`:
 La lógica de rutas y de la CSP es una función pura en `lib/agro/solo-agro.ts` (con pruebas Vitest); `proxy.ts` es el proxy de Next 16 (antes `middleware.ts`) que la aplica, y `next.config.ts` agrega la redirección de `/` y las cabeceras de los estáticos.
 
 ```bash
-npm run build && npm run start                         # sitio completo (como en cPanel)
+npm run build && npm run start                         # sitio completo (como en Hostinger)
 AGRO_ONLY=1 npm run build && AGRO_ONLY=1 npm run start # solo agro
 npm run test:e2e:agro                                  # build + start con AGRO_ONLY=1 en el puerto 3461 y pruebas de rutas, CSP y demo
 docker build --build-arg AGRO_ONLY=1 -t yellowdata-agro:local .   # la imagen del Droplet

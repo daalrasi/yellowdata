@@ -44,5 +44,7 @@ next-env.d.ts
 # eventos del panel de agentes
 /.data/
 
-# paquete para subir a cPanel (npm run cpanel)
+# paquete para subir a Hostinger (npm run cpanel) y su zip (ver README)
 /cpanel/
+/yellowdata-sitio.zip
+/salida/

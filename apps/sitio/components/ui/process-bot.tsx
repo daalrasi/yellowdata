@@ -54,7 +54,8 @@ const ProcessBot = () => {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        // El servidor solo usa los últimos 12 y rechaza cuerpos de más de 32 KB: no se manda todo el historial.
+        body: JSON.stringify({ messages: nextMessages.slice(-12) }),
       });
 
       const data = await res.json();

@@ -1,0 +1,88 @@
+name: Paquete del sitio (Hostinger)
+
+# BASE-003 (R4, T7): arma el sitio ya compilado para la Web App de Node.js de Hostinger, que es Linux x86-64.
+# Un paquete armado en macOS trae binarios de otra plataforma (sharp-darwin-arm64) y no arranca en Hostinger;
+# aquí se compila en ubuntu-latest (x64), se verifica con `scripts/verificar-paquete.mjs` (estructura, ningún
+# .env ni llave, solo binarios de Linux x64 y arranque real con un entorno vacío) y solo entonces se comprime.
+# El resultado es un artefacto con `yellowdata-sitio.zip` y su `.sha256`: Daniel lo descarga y lo sube en
+# Sitios web → Web Apps → Añadir sitio web (apps/sitio/README.md). Sin secretos, sin conectar Hostinger a
+# GitHub (BASE-003 R6): la CI no despliega nada.
+#
+# Dispara: push a main y manual. El push no lleva `paths:` a propósito (igual que agro-imagen.yml): en
+# GitHub Actions `paths` filtra todo el evento push, y un cambio fuera de esas rutas dejaría main sin
+# paquete. Los PR sí conservan el filtro nativo, para ver el fallo antes de mezclar. Este workflow no
+# es un job de ci.yml, así que no entra en `ci-ok`; su propio filtro por rutas es el de abajo.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - "apps/sitio/**"
+      - ".github/workflows/sitio-paquete.yml"
+  workflow_dispatch:  # manual: arma el paquete de la rama elegida
+
+permissions:
+  contents: read
+
+# En un PR el trabajo viejo se cancela; en main no se corta una corrida en curso.
+concurrency:
+  group: sitio-paquete-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  paquete:
+    name: Armar y verificar el paquete (Linux x64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/sitio
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # el token no queda en .git/config: nada del job lo necesita
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22  # igual que la Web App (BASE-003 R5) y que ci.yml
+          cache: npm
+          cache-dependency-path: apps/sitio/package-lock.json
+      # El lock debe traer los binarios de todas las plataformas antes de instalar (ERR-002, L-002)
+      - run: node scripts/revisar-lockfile.mjs package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Compila en modo standalone y deja apps/sitio/cpanel/ (el nombre viene del primer destino, cPanel)
+      - run: npm run cpanel
+      # Falla con un mensaje por problema; no sigue si el paquete no pasa
+      - run: node scripts/verificar-paquete.mjs cpanel
+      - name: Comprimir y calcular el sha256
+        run: |
+          set -euo pipefail
+          mkdir -p salida
+          # -y guarda los enlaces simbólicos como enlaces (no sigue su destino); verificar-paquete.mjs ya
+          # rechazó los absolutos y los que salen de la carpeta, y el armado no deja ninguno.
+          (cd cpanel && zip -qry -X ../salida/yellowdata-sitio.zip .)
+          (cd salida && sha256sum yellowdata-sitio.zip | tee yellowdata-sitio.zip.sha256)
+      # Lo que se sube es el zip, no la carpeta: se descomprime en un temporal y pasa por la misma prueba
+      # completa (estructura, secretos, binarios y arranque con entorno vacío).
+      - name: Verificar el zip descomprimido
+        run: |
+          set -euo pipefail
+          destino="$RUNNER_TEMP/paquete-zip"
+          rm -rf "$destino"
+          mkdir -p "$destino"
+          unzip -q salida/yellowdata-sitio.zip -d "$destino"
+          node scripts/verificar-paquete.mjs "$destino"
+      # Solo el zip armado en main se publica como artefacto; en PR y en otras ramas se arma y se verifica,
+      # pero no se sube (nadie debe descargar ni subir a Hostinger un paquete que no viene de main).
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: yellowdata-sitio
+          path: |
+            apps/sitio/salida/yellowdata-sitio.zip
+            apps/sitio/salida/yellowdata-sitio.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

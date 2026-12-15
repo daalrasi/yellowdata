@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "cpanel": "NEXT_STANDALONE=1 next build && node scripts/empaquetar-cpanel.mjs",
+    "hostinger": "npm run cpanel",
+    "paquete:verificar": "node scripts/verificar-paquete.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "datos:agro": "node scripts/generar-datos-agro.mjs",

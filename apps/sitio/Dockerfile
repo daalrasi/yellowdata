@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Imagen standalone de apps/sitio. La usa la Plataforma Agro en su Droplet permanente (AGR-004),
 # compilada con AGRO_ONLY=1: sirve solo /sectores/agro/** y redirige o niega el resto.
-# El sitio completo sigue en cPanel con `next start` (ver README), no con esta imagen.
+# El sitio completo va a la Web App de Hostinger con `node server.js` (ver README), no con esta imagen.
 #
 #   docker build --build-arg AGRO_ONLY=1 -t yellowdata-agro:local .
 #

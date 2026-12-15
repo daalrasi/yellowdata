@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { responderProcesoLocal } from "@/lib/process-local";
 import { buildProcessSystemPrompt } from "@/lib/process-steps";
 
 // Uses OpenRouter (https://openrouter.ai) so we can call a $0-cost model —
@@ -13,40 +14,69 @@ interface ChatMessage {
   content: string;
 }
 
+// Tope del cuerpo: 12 mensajes de 2000 caracteres caben de sobra. Se revisa por `content-length` y, como esa
+// cabecera puede faltar o mentir, también leyendo el cuerpo de verdad (se corta al pasar el tope).
+const MAX_BODY_BYTES = 32 * 1024;
+
+/** Lee el cuerpo como texto sin pasar de `max` bytes; devuelve null si lo pasa. */
+async function leerCuerpoLimitado(request: Request, max: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    partes.push(value);
+  }
+  return Buffer.concat(partes).toString("utf8");
+}
+
 export async function POST(request: Request) {
   const apiKey = process.env.OPENROUTER_API_KEY;
+  const demasiado = () => NextResponse.json({ error: "La solicitud es demasiado grande." }, { status: 413 });
 
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        error:
-          "El asistente no está configurado todavía. Falta la variable de entorno OPENROUTER_API_KEY en el servidor.",
-      },
-      { status: 503 },
-    );
-  }
+  const declarado = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declarado) && declarado > MAX_BODY_BYTES) return demasiado();
+  const texto = await leerCuerpoLimitado(request, MAX_BODY_BYTES);
+  if (texto === null) return demasiado();
 
-  let body: { messages?: ChatMessage[] };
+  let body: { messages?: unknown };
   try {
-    body = await request.json();
+    const dato: unknown = JSON.parse(texto);
+    // Debe ser un objeto: `null`, un arreglo o un número no tienen `messages`.
+    if (dato === null || typeof dato !== "object" || Array.isArray(dato)) throw new Error("no es un objeto");
+    body = dato as { messages?: unknown };
   } catch {
     return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
 
-  const incoming = Array.isArray(body.messages) ? body.messages : [];
+  // Se recorta antes de filtrar: un arreglo enorme no se recorre entero.
+  const incoming: unknown[] = Array.isArray(body.messages) ? body.messages.slice(-MAX_HISTORY_MESSAGES) : [];
   const trimmed = incoming
     .filter(
       (m): m is ChatMessage =>
-        m &&
-        (m.role === "user" || m.role === "assistant") &&
-        typeof m.content === "string" &&
-        m.content.trim().length > 0,
+        typeof m === "object" &&
+        m !== null &&
+        ((m as ChatMessage).role === "user" || (m as ChatMessage).role === "assistant") &&
+        typeof (m as ChatMessage).content === "string" &&
+        (m as ChatMessage).content.trim().length > 0,
     )
-    .slice(-MAX_HISTORY_MESSAGES)
     .map((m) => ({ role: m.role, content: m.content.slice(0, 2000) }));
 
   if (trimmed.length === 0) {
     return NextResponse.json({ error: "Escribe una pregunta primero." }, { status: 400 });
+  }
+
+  // BASE-003 R3: sin clave no hay error visible; responde el modo local (sin LLM y sin costo).
+  if (!apiKey) {
+    const ultima = [...trimmed].reverse().find((m) => m.role === "user");
+    return NextResponse.json({ reply: responderProcesoLocal(ultima?.content ?? "") });
   }
 
   try {

@@ -4,7 +4,7 @@ import { CABECERAS_BASICAS, DESTINO_RAIZ, modoSoloAgro } from "./lib/agro/solo-a
 
 const nextConfig: NextConfig = {
   // Dos formas de correr este mismo código (AGR-004, R9):
-  //  - El sitio completo sigue en cPanel con `next start` / `npm run cpanel`.
+  //  - El sitio completo va a la Web App de Hostinger con `npm run cpanel` (BASE-003).
   //  - La imagen Docker standalone (`NEXT_STANDALONE=1`, ver Dockerfile) la usa la Plataforma Agro en su
   //    Droplet permanente, compilada y ejecutada con `AGRO_ONLY=1` para servir solo `/sectores/agro/**`.
   ...(process.env.NEXT_STANDALONE === "1" ? { output: "standalone" as const } : {}),
@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       ...(modoSoloAgro() ? [{ source: "/", destination: DESTINO_RAIZ, permanent: true }] : []),
     ];
   },
-  // Solo en AGRO_ONLY (el sitio de cPanel no cambia). La CSP con nonce se agrega en proxy.ts.
+  // Solo en AGRO_ONLY (el sitio de Hostinger no cambia). La CSP con nonce se agrega en proxy.ts.
   async headers() {
     if (!modoSoloAgro()) return [];
     return [
