@@ -55,6 +55,7 @@ Daniel quiere un rediseño completo: marca nueva, con un logo hecho desde cero y
 - **SEC-003.** Los recursos de diseño (fuentes, iconos, ilustraciones) se instalan como dependencias fijadas o archivos en el repo, sin cargar nada en tiempo de ejecución desde CDN de terceros. Las fuentes se sirven desde el propio sitio (`next/font`).
 - **SEC-005.** Las imágenes y SVG del logo se revisan antes de entrar al repo: SVG sin `<script>`, sin `on*=` y sin referencias externas.
 - **SEC-009 y CSP de agro.** El modo `AGRO_ONLY` conserva su CSP con nonce. Los componentes nuevos no necesitan `unsafe-inline` en `script-src` ni dominios externos.
+- **SEC-005 R2 en el sitio completo.** Hoy (BASE-003 T12) el sitio público solo tiene una CSP mínima: `frame-ancestors`, `base-uri`, `object-src` y `form-action`, sin `default-src` ni `script-src`. Con el rediseño, todas las rutas del sitio llevan la CSP estricta con nonce: `default-src 'self'`, `script-src` con nonce y `'strict-dynamic'`, y nada de `'unsafe-inline'` en `script-src`. Hasta entonces, SEC-005 R2 queda parcial en el sitio público.
 - **Privacidad (SEC-010).** Sin analítica ni píxeles de terceros nuevos.
 
 ## Criterios de aceptación
@@ -68,3 +69,4 @@ Daniel quiere un rediseño completo: marca nueva, con un logo hecho desde cero y
 - **AC8** · Lighthouse móvil cumple los umbrales de R14. Se guarda el informe.
 - **AC9** · Ninguna imagen publicada pasa de 300 KB y todas tienen `alt` (R9). Prueba automática sobre `public/`.
 - **AC10** · El paquete de Hostinger (`verificar-paquete.mjs`) sigue en verde y no incluye `recursos/` (R11, BASE-003).
+- **AC11** · Pruebas e2e y del paquete: todas las rutas del sitio responden con una CSP que tiene `default-src 'self'` y `script-src` con nonce distinto en cada petición, sin `'unsafe-inline'` en `script-src`, y la consola del navegador no muestra violaciones de CSP (SEC-005 R2).

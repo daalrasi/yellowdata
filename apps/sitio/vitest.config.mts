@@ -13,5 +13,7 @@ export default defineConfig({
     include: ["**/*.test.ts", "**/*.test.tsx"],
     exclude: ["node_modules/**", ".next/**", "e2e/**"],
     globals: false,
+    // Las pruebas del paquete arrancan servidores reales; con la máquina cargada pasan de los 5 s por defecto.
+    testTimeout: 30_000,
   },
 });

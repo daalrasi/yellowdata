@@ -29,7 +29,9 @@
  *      con un entorno casi vacío (solo PORT, HOSTNAME y NODE_ENV: sin variables del proyecto, como una
  *      Web App recién creada) por `node server.js` y por `npm start`. Comprueba 200 en `/` y en
  *      `/casos/asistente-seguros`, que el chat local responde a «Tuve un siniestro» con la línea de
- *      emergencias primero (AC1) y que `/api/chat` responde sin OPENROUTER_API_KEY (R3).
+ *      emergencias primero (AC1), que `/api/chat` responde sin OPENROUTER_API_KEY (R3) y que `/` trae las
+ *      cabeceras de seguridad (nosniff, referrer-policy, permissions-policy, X-Frame-Options, HSTS y
+ *      `frame-ancestors` en la CSP) y no `x-powered-by` (BASE-003 T12, SEC-005 R2).
  *      `--sin-arranque` hace solo las revisiones 1 a 3.
  *
  * Salida: 0 si todo pasa; 1 con un mensaje por cada problema; 2 si la carpeta no existe.
@@ -395,6 +397,44 @@ async function pedir(puerto, ruta, opciones = {}) {
   return fetch(`http://127.0.0.1:${puerto}${ruta}`, { signal: AbortSignal.timeout(20_000), redirect: "manual", ...opciones });
 }
 
+/** Cabeceras de seguridad que debe enviar el sitio (BASE-003 T12, SEC-005 R2). */
+// Valores exactos, en minúsculas. Una prueba (lib/cabeceras-seguridad.test.ts) exige que sean iguales a los de
+// `cabecerasDeLaApp(false)`: si cambian en un solo lugar, falla.
+export const CABECERAS_ESPERADAS = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)",
+  "x-frame-options": "DENY",
+  "strict-transport-security": "max-age=15552000",
+  "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+};
+
+/** Ruta `/_next/static/...` del primer `.js` de `.next/static` del paquete, o null. */
+export function primerEstatico(carpeta) {
+  const base = path.join(carpeta, ".next", "static");
+  if (!existsSync(base)) return null;
+  let hallado = null;
+  try {
+    recorrer(base, (rel, entrada) => {
+      if (!hallado && entrada.isFile() && rel.endsWith(".js")) hallado = rel;
+    });
+  } catch {
+    return null;
+  }
+  return hallado ? `/_next/static/${hallado.split(path.sep).join("/")}` : null;
+}
+
+/** Problemas de las cabeceras de una respuesta (`Headers`); `donde` encabeza cada mensaje. */
+export function revisarCabeceras(cabeceras, donde) {
+  const errores = [];
+  for (const [nombre, valor] of Object.entries(CABECERAS_ESPERADAS)) {
+    const real = cabeceras.get(nombre);
+    if (real !== valor) errores.push(`${donde}: la cabecera ${nombre} es ${JSON.stringify(real)}, se esperaba ${JSON.stringify(valor)} (SEC-005 R2)`);
+  }
+  if (cabeceras.has("x-powered-by")) errores.push(`${donde}: publica x-powered-by (${cabeceras.get("x-powered-by")}); debe quitarse (SEC-005 R2)`);
+  return errores;
+}
+
 /**
  * Arranca el paquete en `carpeta` con `comando` (["node","server.js"] o ["npm","start"]) y un entorno casi
  * vacío; devuelve la lista de problemas. Siempre detiene el proceso.
@@ -445,6 +485,20 @@ export async function probarArranque(carpeta, comando, { esperaMs = 45_000 } = {
       const res = await pedir(puerto, ruta).catch((e) => e);
       if (res instanceof Error) errores.push(`${etiqueta}: GET ${ruta} falló: ${res.message}`);
       else if (res.status !== 200) errores.push(`${etiqueta}: GET ${ruta} dio ${res.status}, se esperaba 200`);
+      // BASE-003 T12 (SEC-005 R2): las cabeceras de seguridad en el artefacto que se despliega.
+      if (!(res instanceof Error) && ruta === "/") errores.push(...revisarCabeceras(res.headers, `${etiqueta}: GET /`));
+    }
+    // Las cabeceras también en un 404 y en un estático de Next (SEC-005 R2).
+    const rutaEstatica = primerEstatico(carpeta);
+    const otras = [["/ruta-inexistente", 404], ...(rutaEstatica ? [[rutaEstatica, 200]] : [])];
+    if (!rutaEstatica) errores.push(`${etiqueta}: no hay ningún .js en .next/static para probar las cabeceras de los estáticos (SEC-005 R2)`);
+    for (const [ruta, estado] of otras) {
+      const res = await pedir(puerto, ruta).catch((e) => e);
+      if (res instanceof Error) errores.push(`${etiqueta}: GET ${ruta} falló: ${res.message}`);
+      else {
+        if (res.status !== estado) errores.push(`${etiqueta}: GET ${ruta} dio ${res.status}, se esperaba ${estado}`);
+        errores.push(...revisarCabeceras(res.headers, `${etiqueta}: GET ${ruta}`));
+      }
     }
 
     // AC1: sin la API, «Tuve un siniestro» responde en modo local con la línea de emergencias primero.

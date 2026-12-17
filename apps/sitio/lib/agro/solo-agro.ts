@@ -7,6 +7,8 @@
  * petición ni de un parámetro. Rutas ambiguas (`//x`, `\x`, `%2F%2Fx`, `..`) no se reenvían.
  */
 
+import { CABECERAS_BASICAS } from "../cabeceras-seguridad";
+
 /** Sitio principal (cPanel). Constante fija: el host nunca se toma de la petición. */
 export const SITIO_PRINCIPAL = "https://yellowdata.com.co";
 
@@ -81,12 +83,8 @@ export function decidirRuta(pathname: string, search = ""): Decision {
   return { tipo: "redirigir", destino: `${SITIO_PRINCIPAL}${pathname}${consulta}` };
 }
 
-/** Cabeceras que se envían iguales desde la app y desde Caddy (sin valores contradictorios). */
-export const CABECERAS_BASICAS: Record<string, string> = {
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)",
-};
+// Las cabeceras básicas viven en el módulo común (BASE-003 T12); se reexportan para no cambiar imports.
+export { CABECERAS_BASICAS };
 
 /**
  * CSP con nonce por petición (SEC-005 R2). Sin `'unsafe-inline'` en `script-src`.

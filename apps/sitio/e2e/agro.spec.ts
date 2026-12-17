@@ -212,11 +212,12 @@ test.describe("AGR-003 · sección del sector", () => {
     const raiz = await request.get("/", { maxRedirects: 0 });
     expect(raiz.status()).toBe(200);
     expect(raiz.headers()["location"]).toBeUndefined();
-    expect(raiz.headers()["content-security-policy"]).toBeUndefined();
+    // Sin AGRO_ONLY solo hay la CSP mínima (BASE-003 T12): sin nonce ni script-src de la CSP agro.
+    const csp = raiz.headers()["content-security-policy"] ?? "";
+    expect(csp).not.toMatch(/nonce-|script-src|default-src/);
     const casos = await request.get("/casos/asistente-seguros", { maxRedirects: 0 });
     expect(casos.status()).toBe(200);
-    expect(casos.headers()["content-security-policy"]).toBeUndefined();
-    expect(casos.headers()["x-content-type-options"]).toBeUndefined();
+    expect(casos.headers()["content-security-policy"] ?? "").not.toMatch(/nonce-|script-src|default-src/);
   });
 
   test("las pestañas marcan la página actual", async ({ page }) => {

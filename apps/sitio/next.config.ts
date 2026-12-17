@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "path";
-import { CABECERAS_BASICAS, DESTINO_RAIZ, modoSoloAgro } from "./lib/agro/solo-agro";
+import { DESTINO_RAIZ, modoSoloAgro } from "./lib/agro/solo-agro";
+import { cabecerasDeLaApp } from "./lib/cabeceras-seguridad";
 
 const nextConfig: NextConfig = {
   // Dos formas de correr este mismo código (AGR-004, R9):
@@ -18,15 +19,13 @@ const nextConfig: NextConfig = {
       ...(modoSoloAgro() ? [{ source: "/", destination: DESTINO_RAIZ, permanent: true }] : []),
     ];
   },
-  // Solo en AGRO_ONLY (el sitio de Hostinger no cambia). La CSP con nonce se agrega en proxy.ts.
+  // No publicar la tecnología del servidor (SEC-005 R2), en ambos modos.
+  poweredByHeader: false,
+  // Cabeceras de seguridad en todas las rutas, incluidos estáticos, /api, 404 y redirecciones (BASE-003 T12).
+  // Modo normal: básicas + HSTS + X-Frame-Options + CSP mínima. AGRO_ONLY: solo las básicas (HSTS lo pone
+  // Caddy; la CSP con nonce se agrega en proxy.ts).
   async headers() {
-    if (!modoSoloAgro()) return [];
-    return [
-      {
-        source: "/:path*",
-        headers: Object.entries(CABECERAS_BASICAS).map(([key, value]) => ({ key, value })),
-      },
-    ];
+    return [{ source: "/:path*", headers: cabecerasDeLaApp(modoSoloAgro()) }];
   },
   turbopack: {
     root: path.join(__dirname),

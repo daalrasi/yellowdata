@@ -20,6 +20,9 @@ const eslintConfig = defineConfig([
     "test-results-agro/**",
     "test-results/**",
     "coverage/**",
+    // Paquete armado para Hostinger (`npm run cpanel`) y su copia de la CI: código compilado, no fuente.
+    "cpanel/**",
+    "salida/**",
   ]),
 ]);
 

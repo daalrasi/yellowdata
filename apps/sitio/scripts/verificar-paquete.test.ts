@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { dependenciasDePrimerNivel, generarManifiesto, leerArbol, resolvedEsperado, resolverDependencia } from "./arbol-paquete.mjs";
-import { probarArranque, probarInstalacion, revisarBinarios, revisarEnlaces, revisarEstructura, revisarSecretos, verificarPaquete } from "./verificar-paquete.mjs";
+import { CABECERAS_ESPERADAS, probarArranque, probarInstalacion, revisarBinarios, revisarEnlaces, revisarEstructura, revisarSecretos, verificarPaquete } from "./verificar-paquete.mjs";
 
 const script = join(import.meta.dirname, "verificar-paquete.mjs");
 const base = mkdtempSync(join(tmpdir(), "verif-paquete-"));
@@ -290,6 +290,66 @@ describe("verificar-paquete (BASE-003 T7)", () => {
     const errores = await probarArranque(dir, ["node", "server.js"], { esperaMs: 5_000 });
     expect(errores.join("\n")).toContain("el servidor terminó (3)");
     expect(errores.join("\n")).toContain("falla de prueba");
+  });
+
+  // Cada prueba arranca uno o varios servidores reales: con la máquina cargada pasan de los 5 s por defecto.
+  describe("arranque: cabeceras de seguridad en /, 404 y estático (BASE-003 T12)", { timeout: 90_000 }, () => {
+    const BUENAS: Record<string, string> = { ...CABECERAS_ESPERADAS };
+    const ESTATICO = "chunks/app.js";
+    // Servidor falso: `/` y el estático dan 200, lo demás 404; cada ruta lleva las cabeceras de `porRuta`.
+    const conCabeceras = (porRuta: Record<string, Record<string, string>>, conEstatico = true) =>
+      paquete((d) => {
+        if (conEstatico) escribir(d, `.next/static/${ESTATICO}`, "//js");
+        escribir(
+          d,
+          "server.js",
+          `const h = ${JSON.stringify(porRuta)};
+require("node:http").createServer((q, s) => {
+  const ruta = q.url.split("?")[0];
+  const ok = ruta === "/" || ruta === "/casos/asistente-seguros" || ruta === "/_next/static/${ESTATICO}";
+  s.writeHead(ok ? 200 : 404, h[ruta] ?? h["*"] ?? {});
+  s.end("{}");
+}).listen(Number(process.env.PORT), process.env.HOSTNAME);`,
+        );
+      });
+    const problemas = async (porRuta: Record<string, Record<string, string>>, conEstatico = true) =>
+      (await probarArranque(conCabeceras(porRuta, conEstatico), ["node", "server.js"], { esperaMs: 10_000 })).filter((e) => e.includes("SEC-005 R2"));
+    const sin = (nombre: string) => Object.fromEntries(Object.entries(BUENAS).filter(([k]) => k !== nombre));
+
+    it("con todas las cabeceras en /, el 404 y el estático no reporta nada", async () => {
+      expect(await problemas({ "*": BUENAS })).toEqual([]);
+    });
+
+    it("falla si falta cualquiera de las cabeceras en /", async () => {
+      for (const quitar of Object.keys(BUENAS)) {
+        const texto = (await problemas({ "*": BUENAS, "/": sin(quitar) })).join("\n");
+        expect(texto, `sin ${quitar}`).toContain(`GET /: la cabecera ${quitar}`);
+      }
+    });
+
+    it("falla si la CSP pierde base-uri (se compara completa)", async () => {
+      const csp = BUENAS["content-security-policy"].replace("base-uri 'self'; ", "");
+      expect((await problemas({ "*": { ...BUENAS, "content-security-policy": csp } })).join("\n")).toContain("la cabecera content-security-policy");
+    });
+
+    it("falla si al 404 le faltan cabeceras", async () => {
+      const texto = (await problemas({ "*": BUENAS, "/ruta-inexistente": sin("x-frame-options") })).join("\n");
+      expect(texto).toContain("GET /ruta-inexistente: la cabecera x-frame-options");
+    });
+
+    it("falla si al estático le faltan cabeceras o x-powered-by aparece en él", async () => {
+      const ruta = `/_next/static/${ESTATICO}`;
+      expect((await problemas({ "*": BUENAS, [ruta]: sin("strict-transport-security") })).join("\n")).toContain(`GET ${ruta}: la cabecera strict-transport-security`);
+      expect((await problemas({ "*": BUENAS, [ruta]: { ...BUENAS, "x-powered-by": "Next.js" } })).join("\n")).toContain(`GET ${ruta}: publica x-powered-by`);
+    });
+
+    it("falla si publica x-powered-by en /", async () => {
+      expect((await problemas({ "*": BUENAS, "/": { ...BUENAS, "x-powered-by": "Next.js" } })).join("\n")).toContain("x-powered-by");
+    });
+
+    it("falla si el paquete no trae ningún .js en .next/static", async () => {
+      expect((await problemas({ "*": BUENAS }, false)).join("\n")).toContain("no hay ningún .js en .next/static");
+    });
   });
 
   it("arranque: sin variables del proyecto, y reporta rutas que no dan 200", async () => {
