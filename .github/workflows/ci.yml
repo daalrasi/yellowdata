@@ -113,7 +113,7 @@ jobs:
         working-directory: motor
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.1"  # uv exacto, igual que en local (SEC-003); al subirlo, sube también aquí
           enable-cache: true
@@ -197,7 +197,7 @@ jobs:
       - run: npm run test:e2e
       # Modo AGRO_ONLY (AGR-004): build y start propios en otro puerto; verifica rutas, CSP y cabeceras
       - run: npm run test:e2e:agro
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report
